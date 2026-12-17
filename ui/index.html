@@ -1384,9 +1384,7 @@ function renderLibrary(){
           ${m.artist ? `<div class="song-artist">${escHtml(m.artist)}${m.album ? ` · ${escHtml(m.album)}` : ""}</div>` : ""}
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-          <span class="star-group" title="Klik 1–5 bintang (klik bintang aktif lagi untuk reset)">
-            ${[1,2,3,4,5].map(n => `<button class="star-btn ${(s.rating || (s.starred ? 1 : 0)) >= n ? "on" : ""}" data-act="star" data-val="${n}">${(s.rating || (s.starred ? 1 : 0)) >= n ? "★" : "☆"}</button>`).join("")}
-          </span>
+          <button class="star-btn ${s.starred ? "on" : ""}" data-act="star" title="${s.starred ? "Hapus tanda bintang" : "Tandai bintang"}">${s.starred ? "★" : "☆"}</button>
           <span class="kind ${escHtml(kind)}">${escHtml(kind)}</span>
         </div>
       </div>
@@ -1419,21 +1417,17 @@ function renderLibrary(){
       try{
         if (act === "detail" && songObj) openDetail(songObj);
         if (act === "star" && songObj){
-          const val = parseInt(el.dataset.val || "1", 10);
           const r = await api(`/api/library/${encodeURIComponent(name)}/star`, {
-            method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ rating: val }),
+            method:"POST", headers:{"Content-Type":"application/json"}, body:"{}",
           });
-          songObj.rating = r.rating || 0;
           songObj.starred = !!r.starred;
+          songObj.rating = r.rating || 0;
           if (libKind === "starred" && !songObj.starred){
             renderLibrary();
           } else {
-            card.querySelectorAll('[data-act="star"]').forEach(b => {
-              const n = parseInt(b.dataset.val || "0", 10);
-              const on = songObj.rating >= n;
-              b.classList.toggle("on", on);
-              b.textContent = on ? "★" : "☆";
-            });
+            el.classList.toggle("on", songObj.starred);
+            el.textContent = songObj.starred ? "★" : "☆";
+            el.title = songObj.starred ? "Hapus tanda bintang" : "Tandai bintang";
           }
         }
         if (act === "tweak" && songObj){ openInEditor(songObj.name); }
