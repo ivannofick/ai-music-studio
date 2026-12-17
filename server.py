@@ -1300,12 +1300,15 @@ def build_generate_request(cfg: dict, payload: dict) -> tuple:
         # AR LoRA requires bf16 in mlx-Yue; auto-upgrade precision if user left default 8bit
         if not payload.get("precision"):
             precision = "bf16"
+    mem_budget = float(cfg["memory_budget_gib"])
+    if lora_rel and precision == "bf16" and mem_budget < 20.0:
+        mem_budget = 20.0
     cmd = [
         str(venv_bin(project, "mlx-yue")), "generate", str(req_path.relative_to(project)),
         "--model", "models/converted", "--vae", "models/vae",
         "--precision", precision, "--offline",
         "--vae-core-frames", str(int(cfg["vae_core_frames"])),
-        "--memory-budget-gib", str(float(cfg["memory_budget_gib"])),
+        "--memory-budget-gib", str(mem_budget),
         "--output", f"outputs/{name}",
     ]
     if lora_rel:
