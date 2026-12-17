@@ -295,7 +295,13 @@
               <div class="full"><label style="margin-top:0">Deskripsi / Catatan</label><textarea id="cInNotes" rows="2" placeholder="Catatan lagu (misal: konsep, target platform, referensi, dll.)"></textarea></div>
             </div>
           </div>
-          <label>Lyrics</label>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin:12px 0 5px">
+            <label style="margin:0">Lyrics</label>
+            <label style="margin:0;display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--text)">
+              <input type="checkbox" id="instrumental" style="width:auto;margin:0">
+              <span>Instrumental (No Vocal)<span class="tip r" tabindex="0" data-tip="Generate musik instrumental penuh tanpa vokal (flag --instrumental). Lirik boleh dikosongkan.">?</span></span>
+            </label>
+          </div>
           <textarea id="lyrics">[Verse 1]
 The radio next door went quiet
 and the patio smells like rain
@@ -920,6 +926,11 @@ $("toggleCreateMeta").onclick = () => {
   const hidden = $("createMetaBox").classList.toggle("hide");
   $("toggleCreateMeta").textContent = hidden ? "+ Metadata (optional)" : "− Hide Metadata";
 };
+$("instrumental").onchange = () => {
+  const on = $("instrumental").checked;
+  $("lyrics").style.opacity = on ? "0.45" : "1";
+  $("lyrics").placeholder = on ? "Mode Instrumental aktif — lirik tidak wajib (boleh kosong atau isi tag struktur seperti [Intro] [Chorus])." : "";
+};
 $("go").onclick = async () => {
   try{
     const meta = {};
@@ -931,9 +942,11 @@ $("go").onclick = async () => {
     if ($("cInGenre").value.trim()) meta.genre = $("cInGenre").value.trim();
     if ($("cInYear").value.trim()) meta.year = $("cInYear").value.trim();
     if ($("cInNotes").value.trim()) meta.notes = $("cInNotes").value.trim();
+    const instrumental = $("instrumental").checked;
     const body = {
-      style: $("style").value, lyrics: $("lyrics").value, mode: $("mode").value,
+      style: $("style").value, lyrics: instrumental ? "" : $("lyrics").value, mode: $("mode").value,
       steps: parseInt($("steps").value, 10), seed: parseInt($("seed").value || "0", 10),
+      instrumental,
       lora: $("loraSelect").value || "",
       lora_scale: parseFloat($("loraScale").value || "1.0"),
       meta,

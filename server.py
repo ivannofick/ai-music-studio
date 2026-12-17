@@ -1265,10 +1265,11 @@ def build_generate_request(cfg: dict, payload: dict) -> tuple:
     project = project_dir(cfg)
     style = (payload.get("style") or "").strip()
     lyrics = (payload.get("lyrics") or "").strip()
+    instrumental = bool(payload.get("instrumental"))
     if not style:
         raise ValueError("style prompt cannot be empty")
-    if not lyrics:
-        raise ValueError("lyrics cannot be empty")
+    if not instrumental and not lyrics:
+        raise ValueError("lyrics cannot be empty (or enable Instrumental mode)")
     raw_meta = payload.get("meta")
     meta_title = (raw_meta.get("title") or "").strip() if isinstance(raw_meta, dict) else ""
     base = slug(payload.get("id") or meta_title or style.split(",")[0], "song")
@@ -1278,11 +1279,13 @@ def build_generate_request(cfg: dict, payload: dict) -> tuple:
     request = {
         "id": name,
         "style": style,
-        "lyrics": lyrics,
+        "lyrics": "" if instrumental and not lyrics else lyrics,
         "cot": payload.get("mode") or "full",
         "seed": int(payload.get("seed") or 0),
         "generation_config": {"ode_steps": steps},
     }
+    if instrumental:
+        request["instrumental"] = True
     if payload.get("cfg_scale"):
         request["cfg_scale"] = float(payload["cfg_scale"])
     req_dir = project / "requests"
@@ -1318,6 +1321,8 @@ def build_generate_request(cfg: dict, payload: dict) -> tuple:
         "--memory-budget-gib", str(mem_budget),
         "--output", f"outputs/{name}",
     ]
+    if instrumental:
+        cmd += ["--instrumental"]
     if lora_rel:
         cmd += ["--lora", lora_rel, "--lora-scale", f"{lora_scale:.2f}"]
     return name, request, cmd
