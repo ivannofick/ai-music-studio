@@ -928,8 +928,7 @@ $("toggleCreateMeta").onclick = () => {
 };
 $("instrumental").onchange = () => {
   const on = $("instrumental").checked;
-  $("lyrics").style.opacity = on ? "0.45" : "1";
-  $("lyrics").placeholder = on ? "Mode Instrumental aktif — lirik tidak wajib (boleh kosong atau isi tag struktur seperti [Intro] [Chorus])." : "";
+  $("lyrics").classList.toggle("hide", on);
 };
 $("go").onclick = async () => {
   try{
