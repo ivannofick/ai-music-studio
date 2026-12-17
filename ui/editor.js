@@ -1099,42 +1099,93 @@
     }
   }
 
-  /* ---------- split 4 stems (Demucs) ---------- */
+  /* ---------- split & pick stems (4 or 6 stems) ---------- */
+  const STEM_DEFS = {
+    htdemucs_6s: [
+      ["vocals", "Vocals"], ["drums", "Drums"], ["bass", "Bass"],
+      ["guitar", "Guitar"], ["piano", "Piano"], ["other", "Other"],
+    ],
+    htdemucs: [
+      ["vocals", "Vocals"], ["drums", "Drums"], ["bass", "Bass"], ["other", "Instruments"],
+    ],
+  };
+  let stemsCacheInfo = { htdemucs_6s: [], htdemucs: [] };
+
+  function renderStemsModalOptions() {
+    const model = $("stemsModel").value;
+    const defs = STEM_DEFS[model] || STEM_DEFS.htdemucs_6s;
+    const cached = (stemsCacheInfo[model] || []).length === defs.length;
+    $("stemsCacheBadge").innerHTML = cached
+      ? `<span style="color:var(--ok)">● Sudah tersimpan di cache (load instan)</span>`
+      : `<span>○ Belum dipisah — pertama kali akan memproses dengan Demucs lokal (~20–45 detik)</span>`;
+    $("stemsChecks").innerHTML = defs.map(([id, label]) => `
+      <label style="margin:0;display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;cursor:pointer;color:var(--text)">
+        <input type="checkbox" class="stem-chk" value="${id}" checked style="width:auto;margin:0">
+        <span>${label}</span>
+      </label>
+    `).join("");
+    $("stemsGo").textContent = cached ? "Load Stems Terpilih" : "Split & Load Stems";
+  }
+
+  async function openStemsModal() {
+    if (!song) return;
+    $("stemsModalStatus").textContent = "";
+    try {
+      const st = await api(`/api/library/${encodeURIComponent(song.name)}/stems`);
+      stemsCacheInfo = st.models || { htdemucs_6s: [], htdemucs: [] };
+    } catch (_) {
+      stemsCacheInfo = { htdemucs_6s: [], htdemucs: [] };
+    }
+    renderStemsModalOptions();
+    $("stemsModal").classList.remove("hide");
+  }
+
   async function runSplitStems() {
     if (!song) return;
+    const model = $("stemsModel").value;
+    const selectedIds = Array.from(document.querySelectorAll(".stem-chk:checked")).map(el => el.value);
+    if (!selectedIds.length) {
+      $("stemsModalStatus").textContent = "Pilih minimal 1 stem untuk dimuat.";
+      return;
+    }
+    const loadMode = $("stemsLoadMode").value;
     stopAudio();
-    const btn = $("actStems"), old = btn.textContent;
-    btn.disabled = true; btn.textContent = "Splitting Stems…";
-    $("edStatus").textContent = "Memisahkan 4 stems (Vocals, Drums, Bass, Instruments) pakai Demucs lokal… (pertama kali download model ~80MB + proses ~20–40 detik)";
+    const btn = $("stemsGo"), old = btn.textContent;
+    btn.disabled = true; btn.textContent = "Processing…";
+    $("stemsModalStatus").textContent = "Memisahkan stems pakai Demucs lokal… mohon tunggu.";
     try {
       const r = await api(`/api/library/${encodeURIComponent(song.name)}/stems`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ force: false }),
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model, force: false }),
       });
-      if (!r.stems || !r.stems.length) throw new Error("Tidak ada stem yang dihasilkan");
-      $("edStatus").textContent = "Memuat 4 stems ke timeline…";
+      const chosen = (r.stems || []).filter(s => selectedIds.includes(s.id));
+      if (!chosen.length) throw new Error("Tidak ada stem terpilih yang dihasilkan");
+      $("stemsModalStatus").textContent = `Memuat ${chosen.length} stem ke timeline…`;
       pushUndo();
+      const baseIdx = loadMode === "append" ? tracks.length : 0;
       const loaded = [];
-      for (let i = 0; i < r.stems.length; i++) {
-        const st = r.stems[i];
+      for (let i = 0; i < chosen.length; i++) {
+        const st = chosen[i];
         const buf = await decodeUrl(st.url + "?t=" + Date.now());
         const tid = nextId(), cid = nextId();
         loaded.push({
           id: tid, name: st.name, sourceUrl: st.url,
-          color: TRACK_COLORS[i % TRACK_COLORS.length],
+          color: TRACK_COLORS[(baseIdx + i) % TRACK_COLORS.length],
           buffer: buf, peaks: buildPeaks(buf),
           volume: 1.0, pan: 0.0, mute: false, solo: false,
           fx: defaultTrackFx(), automation: [],
           clips: [{ id: cid, start: 0, offset: 0, duration: buf.duration, fadeIn: 0, fadeOut: 0, gain: 1.0 }],
         });
       }
-      tracks = loaded;
-      selectedTrackId = tracks[0].id;
-      selectedClipId = tracks[0].clips[0].id;
+      tracks = loadMode === "append" ? tracks.concat(loaded) : loaded;
+      selectedTrackId = loaded[0].id;
+      selectedClipId = loaded[0].clips[0].id;
       playhead = 0; selRange = null;
       renderTrackHeaders(); syncClipBar(); fitZoom(); updateTimecode();
-      $("edStatus").textContent = `4 Stems siap! (${r.cached ? "dari cache" : "baru dipisah"}) — sekarang kamu bisa Mute/Solo/EQ/Reverb tiap instrumen terpisah.`;
+      $("stemsModal").classList.add("hide");
+      $("edStatus").textContent = `${chosen.length} Stems (${model === "htdemucs_6s" ? "6-Stem" : "4-Stem"}) berhasil dimuat!`;
     } catch (e) {
-      $("edStatus").textContent = "Split Stems gagal: " + (e.message || e);
+      $("stemsModalStatus").textContent = "Gagal: " + (e.message || e);
     } finally {
       btn.disabled = false; btn.textContent = old;
     }
@@ -1334,7 +1385,9 @@
     }).catch(() => {});
     api(`/api/library/${encodeURIComponent(song.name)}/stems`).then(st => {
       if (song && song.name === name) {
-        $("actStems").textContent = (st.stems && st.stems.length === 4) ? "🎛 Load 4 Stems" : "🎛 Split 4 Stems";
+        stemsCacheInfo = st.models || { htdemucs_6s: [], htdemucs: [] };
+        const hasAny = (stemsCacheInfo.htdemucs_6s?.length === 6) || (stemsCacheInfo.htdemucs?.length === 4);
+        $("actStems").textContent = hasAny ? "🎛 Load Stems" : "🎛 Split / Load Stems";
       }
     }).catch(() => {});
 
@@ -1437,7 +1490,13 @@
   $("dawUndo").onclick = () => { if (!undoStack.length) return; redoStack.push(cloneState()); restoreState(undoStack.pop()); };
   $("dawRedo").onclick = () => { if (!redoStack.length) return; undoStack.push(cloneState()); restoreState(redoStack.pop()); };
 
-  $("actStems").onclick = runSplitStems;
+  $("actStems").onclick = openStemsModal;
+  $("stemsClose").onclick = $("stemsCancel").onclick = () => $("stemsModal").classList.add("hide");
+  $("stemsModal").onclick = (e) => { if (e.target === $("stemsModal")) $("stemsModal").classList.add("hide"); };
+  $("stemsModel").onchange = renderStemsModalOptions;
+  $("stemsSelAll").onclick = () => document.querySelectorAll(".stem-chk").forEach(c => { c.checked = true; });
+  $("stemsSelNone").onclick = () => document.querySelectorAll(".stem-chk").forEach(c => { c.checked = false; });
+  $("stemsGo").onclick = runSplitStems;
   $("actSplit").onclick = splitAtPlayhead;
   $("actDeleteSel").onclick = cutSelection;
   $("actTrimSel").onclick = trimToSelection;

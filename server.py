@@ -965,16 +965,40 @@ def stems_python() -> Path:
     return STUDIO_DIR / ".stems-venv" / "bin" / "python"
 
 
-def get_existing_stems(project: Path, name: str) -> list:
+STEM_MODELS = {
+    "htdemucs_6s": {
+        "dir": "stems_6s",
+        "stems": [
+            ("vocals", "Vocals"),
+            ("drums", "Drums"),
+            ("bass", "Bass"),
+            ("guitar", "Guitar"),
+            ("piano", "Piano"),
+            ("other", "Other"),
+        ],
+    },
+    "htdemucs": {
+        "dir": "stems",
+        "stems": [
+            ("vocals", "Vocals"),
+            ("drums", "Drums"),
+            ("bass", "Bass"),
+            ("other", "Instruments"),
+        ],
+    },
+}
+
+
+def get_existing_stems(project: Path, name: str, model: str = "htdemucs") -> list:
     folder = project / "outputs" / name
     if not inside(project / "outputs", folder) or not folder.is_dir():
         return []
-    stems_dir = artifact_dir(folder) / "stems"
+    spec = STEM_MODELS.get(model) or STEM_MODELS["htdemucs"]
+    stems_dir = artifact_dir(folder) / spec["dir"]
     if not stems_dir.is_dir():
         return []
-    labels = [("vocals", "Vocals"), ("drums", "Drums"), ("bass", "Bass"), ("other", "Instruments")]
     found = []
-    for sid, label in labels:
+    for sid, label in spec["stems"]:
         f = stems_dir / f"{sid}.wav"
         if f.is_file():
             found.append({
@@ -986,8 +1010,13 @@ def get_existing_stems(project: Path, name: str) -> list:
     return found
 
 
-def separate_stems(project: Path, name: str, force: bool = False) -> dict:
-    """Split outputs/<name>/audio.flac into 4 stems (vocals, drums, bass, other) using local Demucs."""
+def separate_stems(project: Path, name: str, model: str = "htdemucs_6s", force: bool = False) -> dict:
+    """Split outputs/<name>/audio.flac into 6 stems (htdemucs_6s) or 4 stems (htdemucs)."""
+    if model not in STEM_MODELS:
+        model = "htdemucs_6s"
+    spec = STEM_MODELS[model]
+    expected_count = len(spec["stems"])
+
     folder = project / "outputs" / name
     if not inside(project / "outputs", folder) or not folder.is_dir():
         raise ValueError("invalid song")
@@ -997,22 +1026,21 @@ def separate_stems(project: Path, name: str, force: bool = False) -> dict:
         raise ValueError("no audio.flac found")
 
     if not force:
-        existing = get_existing_stems(project, name)
-        if len(existing) == 4:
-            return {"ok": True, "cached": True, "stems": existing}
+        existing = get_existing_stems(project, name, model)
+        if len(existing) == expected_count:
+            return {"ok": True, "cached": True, "model": model, "stems": existing}
 
     py = stems_python()
     if not py.is_file():
         raise RuntimeError("Demucs environment (.stems-venv) belum selesai di-install")
 
-    stems_dir = art / "stems"
+    stems_dir = art / spec["dir"]
     tmp_out = art / ".demucs_tmp"
     if tmp_out.exists():
         shutil.rmtree(tmp_out, ignore_errors=True)
     tmp_out.mkdir(parents=True, exist_ok=True)
     stems_dir.mkdir(parents=True, exist_ok=True)
 
-    # Convert to temporary WAV for reliable demucs loading (avoids torchaudio flac backend issues)
     tmp_in = tmp_out / "input.wav"
     require_ffmpeg()
     subprocess.run(
@@ -1025,7 +1053,7 @@ def separate_stems(project: Path, name: str, force: bool = False) -> dict:
     env["PYTORCH_ENABLE_MPS_FALLBACK"] = "1"
     last_err = ""
     for device in ("mps", "cpu"):
-        cmd = [str(py), "-m", "demucs", "-n", "htdemucs", "-d", device, "-o", str(tmp_out), str(tmp_in)]
+        cmd = [str(py), "-m", "demucs", "-n", model, "-d", device, "-o", str(tmp_out), str(tmp_in)]
         done = subprocess.run(cmd, capture_output=True, text=True, env=env)
         if done.returncode == 0:
             break
@@ -1034,13 +1062,13 @@ def separate_stems(project: Path, name: str, force: bool = False) -> dict:
         shutil.rmtree(tmp_out, ignore_errors=True)
         raise RuntimeError(f"Demucs failed: {last_err}")
 
-    produced = tmp_out / "htdemucs" / "input"
-    for sid in ("vocals", "drums", "bass", "other"):
+    produced = tmp_out / model / "input"
+    for sid, _ in spec["stems"]:
         src_s = produced / f"{sid}.wav"
         if src_s.is_file():
             shutil.move(str(src_s), str(stems_dir / f"{sid}.wav"))
     shutil.rmtree(tmp_out, ignore_errors=True)
-    return {"ok": True, "cached": False, "stems": get_existing_stems(project, name)}
+    return {"ok": True, "cached": False, "model": model, "stems": get_existing_stems(project, name, model)}
 
 
 def extract_chords_summary(abc_path: Path) -> dict:
@@ -1446,7 +1474,13 @@ class Handler(BaseHTTPRequestHandler):
             parts = path.split("/")
             if len(parts) == 5:
                 name = urllib.parse.unquote(parts[3])
-                return self.send_json({"stems": get_existing_stems(project, name), "ready": stems_python().is_file()})
+                return self.send_json({
+                    "ready": stems_python().is_file(),
+                    "models": {
+                        "htdemucs_6s": get_existing_stems(project, name, "htdemucs_6s"),
+                        "htdemucs": get_existing_stems(project, name, "htdemucs"),
+                    },
+                })
         if path.startswith("/api/library/") and path.endswith("/project"):
             parts = path.split("/")
             if len(parts) == 5:
@@ -1540,7 +1574,11 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json(save_edited_audio(project_dir(self.cfg), name, self.read_body(), mode, suffix, loudnorm))
                 if len(parts) == 5 and parts[4] == "stems":
                     body = self.json_body()
-                    return self.send_json(separate_stems(project_dir(self.cfg), name, force=bool(body.get("force"))))
+                    return self.send_json(separate_stems(
+                        project_dir(self.cfg), name,
+                        model=str(body.get("model") or "htdemucs_6s"),
+                        force=bool(body.get("force")),
+                    ))
                 if len(parts) == 5 and parts[4] == "project":
                     proj = project_dir(self.cfg)
                     folder = proj / "outputs" / name
