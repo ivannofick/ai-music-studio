@@ -1,0 +1,351 @@
+diff --git a/src/lyra/pipeline.py b/src/lyra/pipeline.py
+index 2d036f8..799e75f 100644
+--- a/src/lyra/pipeline.py
++++ b/src/lyra/pipeline.py
+@@ -353,31 +353,46 @@ class YuE2Pipeline(ReferencePipeline):
+         return self._ar
+ 
+     def load_lora(self, lora_path: Path | str, scale: float = 1.0):
+-        """Load and prepare an external safetensors or checkpoint LoRA for AR and NAR."""
++        """Load and prepare external safetensors or checkpoint LoRA(s) for AR and NAR.
++
++        Accepts either a single file or a directory containing one or more .safetensors files
++        (e.g. an AR LoRA + a NAR LoRA together).
++        """
+         path = Path(lora_path)
+-        if not path.is_file():
+-            raise FileNotFoundError(f"LoRA file not found: {path}")
++        if path.is_dir():
++            files = sorted(p for p in path.iterdir() if p.is_file() and p.suffix.lower() in (".safetensors", ".pt", ".bin"))
++            if not files:
++                raise FileNotFoundError(f"No LoRA files found in directory: {path}")
++        elif path.is_file():
++            files = [path]
++        else:
++            raise FileNotFoundError(f"LoRA path not found: {path}")
+         self.lora_path = path
+         self.lora_scale = float(scale)
+         from .realaudio.adapter import NARLoRAAdapter, ARLoRAAdapter
+-        try:
+-            nar_ad = NARLoRAAdapter.from_safetensors(path)
+-            if nar_ad.lora_weights or nar_ad.io_weights:
+-                self._nar_lora_adapter = nar_ad
+-                if self._nar is not None:
+-                    self._nar_lora_adapter.apply(self._nar, scale=self.lora_scale)
+-        except Exception:
+-            pass
+-        try:
+-            ar_ad = ARLoRAAdapter.from_file(path)
+-            if ar_ad.lora_weights:
+-                self._ar_lora_adapter = ar_ad
+-                if self._ar is not None and self.precision == "bf16":
+-                    self._ar_lora_adapter.apply(self._ar, scale=self.lora_scale)
+-                if self._bf16_ar is not None and self._bf16_ar is not self._ar:
+-                    self._ar_lora_adapter.apply(self._bf16_ar, scale=self.lora_scale)
+-        except Exception:
+-            pass
++        for fpath in files:
++            lname = fpath.name.lower()
++            is_nar_file = "nar" in lname
++            if is_nar_file or len(files) == 1:
++                try:
++                    nar_ad = NARLoRAAdapter.from_safetensors(fpath)
++                    if nar_ad.lora_weights or nar_ad.io_weights:
++                        self._nar_lora_adapter = nar_ad
++                        if self._nar is not None:
++                            self._nar_lora_adapter.apply(self._nar, scale=self.lora_scale)
++                except Exception:
++                    pass
++            if (not is_nar_file) or len(files) == 1:
++                try:
++                    ar_ad = ARLoRAAdapter.from_file(fpath)
++                    if ar_ad.lora_weights:
++                        self._ar_lora_adapter = ar_ad
++                        if self._ar is not None and self.precision == "bf16":
++                            self._ar_lora_adapter.apply(self._ar, scale=self.lora_scale)
++                        if self._bf16_ar is not None and self._bf16_ar is not self._ar:
++                            self._ar_lora_adapter.apply(self._bf16_ar, scale=self.lora_scale)
++                except Exception:
++                    pass
+         return self
+ 
+     def _generate(self, prefix, sampling, seed, phase, **kwargs):
+diff --git a/src/lyra/realaudio/adapter.py b/src/lyra/realaudio/adapter.py
+index 618dc8f..6b3e3ff 100644
+--- a/src/lyra/realaudio/adapter.py
++++ b/src/lyra/realaudio/adapter.py
+@@ -34,87 +34,78 @@ class NARLoRAAdapter:
+         lora_weights: dict[str, mx.array] = {}
+         io_weights: dict[str, dict[str, mx.array]] = {"vae2llm": {}, "llm2vae": {}}
+ 
+-        # First check if this is an internal MLX safetensors (has 'layers.')
+-        try:
+-            raw = mx.load(str(path))
+-            if any(k.startswith("layers.") for k in raw.keys()):
+-                for k, v in raw.items():
+-                    if k.startswith("layers."):
+-                        lora_weights[k] = v
+-                    elif k.startswith("vae2llm."):
+-                        param = k.split(".", 1)[1]
+-                        io_weights["vae2llm"][param] = v
+-                    elif k.startswith("llm2vae."):
+-                        param = k.split(".", 1)[1]
+-                        io_weights["llm2vae"][param] = v
+-                return cls(lora_weights=lora_weights, io_weights=io_weights)
+-        except Exception:
+-            pass
+-
+-        # Otherwise load via safe_open supporting ComfyUI / AI-toolkit / safetensors formats
+-        from safetensors import safe_open
+-        with safe_open(str(path), framework="pt") as f:
+-            keys = list(f.keys())
+-            prefix = "diffusion_model." if any(k.startswith("diffusion_model.") for k in keys) else ""
+-            
+-            for io_name in ("vae2llm", "llm2vae"):
+-                d_key = f"{prefix}{io_name}.diff"
+-                b_key = f"{prefix}{io_name}.diff_b"
+-                if d_key in keys:
+-                    io_weights[io_name]["diff_weight"] = mx.array(f.get_tensor(d_key).float().numpy())
+-                if b_key in keys:
+-                    io_weights[io_name]["diff_bias"] = mx.array(f.get_tensor(b_key).float().numpy())
+-
+-            for l_idx in range(28):
+-                l_prefix = f"{prefix}model.layers.{l_idx}."
+-                # Attention
+-                qkv_down = f"{l_prefix}self_attn.qkv_proj.lora_down.weight"
+-                qkv_up = f"{l_prefix}self_attn.qkv_proj.lora_up.weight"
+-                if qkv_down in keys and qkv_up in keys:
+-                    down = mx.array(f.get_tensor(qkv_down).float().numpy())
+-                    up = mx.array(f.get_tensor(qkv_up).float().numpy())
+-                    delta_qkv = up @ down
+-                    lora_weights[f"layers.{l_idx}.nar_self_attn.q_proj.delta"] = delta_qkv[:2048, :]
+-                    lora_weights[f"layers.{l_idx}.nar_self_attn.k_proj.delta"] = delta_qkv[2048:3072, :]
+-                    lora_weights[f"layers.{l_idx}.nar_self_attn.v_proj.delta"] = delta_qkv[3072:4096, :]
+-                else:
+-                    for p in ("q_proj", "k_proj", "v_proj"):
+-                        p_down = f"{l_prefix}self_attn.{p}.lora_down.weight"
+-                        p_up = f"{l_prefix}self_attn.{p}.lora_up.weight"
+-                        if p_down in keys and p_up in keys:
+-                            lora_weights[f"layers.{l_idx}.nar_self_attn.{p}.lora_a"] = mx.array(f.get_tensor(p_down).float().numpy())
+-                            lora_weights[f"layers.{l_idx}.nar_self_attn.{p}.lora_b"] = mx.array(f.get_tensor(p_up).float().numpy())
+-
+-                o_down = f"{l_prefix}self_attn.o_proj.lora_down.weight"
+-                o_up = f"{l_prefix}self_attn.o_proj.lora_up.weight"
+-                if o_down in keys and o_up in keys:
+-                    down = mx.array(f.get_tensor(o_down).float().numpy())
+-                    up = mx.array(f.get_tensor(o_up).float().numpy())
+-                    lora_weights[f"layers.{l_idx}.nar_self_attn.o_proj.delta"] = up @ down
+-
+-                # MLP
+-                gu_down = f"{l_prefix}mlp.gate_up_proj.lora_down.weight"
+-                gu_up = f"{l_prefix}mlp.gate_up_proj.lora_up.weight"
+-                if gu_down in keys and gu_up in keys:
+-                    down = mx.array(f.get_tensor(gu_down).float().numpy())
+-                    up = mx.array(f.get_tensor(gu_up).float().numpy())
+-                    delta_gu = up @ down
+-                    lora_weights[f"layers.{l_idx}.nar_mlp.gate_proj.delta"] = delta_gu[:6144, :]
+-                    lora_weights[f"layers.{l_idx}.nar_mlp.up_proj.delta"] = delta_gu[6144:, :]
+-                else:
+-                    for p in ("gate_proj", "up_proj"):
+-                        p_down = f"{l_prefix}mlp.{p}.lora_down.weight"
+-                        p_up = f"{l_prefix}mlp.{p}.lora_up.weight"
+-                        if p_down in keys and p_up in keys:
+-                            lora_weights[f"layers.{l_idx}.nar_mlp.{p}.lora_a"] = mx.array(f.get_tensor(p_down).float().numpy())
+-                            lora_weights[f"layers.{l_idx}.nar_mlp.{p}.lora_b"] = mx.array(f.get_tensor(p_up).float().numpy())
+-
+-                down_down = f"{l_prefix}mlp.down_proj.lora_down.weight"
+-                down_up = f"{l_prefix}mlp.down_proj.lora_up.weight"
+-                if down_down in keys and down_up in keys:
+-                    down = mx.array(f.get_tensor(down_down).float().numpy())
+-                    up = mx.array(f.get_tensor(down_up).float().numpy())
+-                    lora_weights[f"layers.{l_idx}.nar_mlp.down_proj.delta"] = up @ down
++        # Load natively via mx.load (no torch dependency required)
++        raw = mx.load(str(path))
++        keys = set(raw.keys())
++        if any(k.startswith("layers.") for k in keys):
++            for k, v in raw.items():
++                if k.startswith("layers."):
++                    lora_weights[k] = v
++                elif k.startswith("vae2llm."):
++                    io_weights["vae2llm"][k.split(".", 1)[1]] = v
++                elif k.startswith("llm2vae."):
++                    io_weights["llm2vae"][k.split(".", 1)[1]] = v
++            return cls(lora_weights=lora_weights, io_weights=io_weights)
++
++        prefix = "diffusion_model." if any(k.startswith("diffusion_model.") for k in keys) else ""
++
++        def _get_pair(base: str):
++            for dn, up in (("lora_down.weight", "lora_up.weight"), ("lora_A.weight", "lora_B.weight")):
++                dk, uk = f"{base}.{dn}", f"{base}.{up}"
++                if dk in keys and uk in keys:
++                    d = raw[dk].astype(mx.float32)
++                    u = raw[uk].astype(mx.float32)
++                    ak = f"{base}.alpha"
++                    if ak in keys:
++                        alpha = float(raw[ak].item())
++                        rank = d.shape[0]
++                        if rank > 0:
++                            u = u * (alpha / rank)
++                    return d, u
++            return None, None
++
++        for io_name in ("vae2llm", "llm2vae"):
++            d_key = f"{prefix}{io_name}.diff"
++            b_key = f"{prefix}{io_name}.diff_b"
++            if d_key in keys:
++                io_weights[io_name]["diff_weight"] = raw[d_key].astype(mx.float32)
++            if b_key in keys:
++                io_weights[io_name]["diff_bias"] = raw[b_key].astype(mx.float32)
++
++        for l_idx in range(28):
++            l_prefix = f"{prefix}model.layers.{l_idx}."
++            down, up = _get_pair(f"{l_prefix}self_attn.qkv_proj")
++            if down is not None:
++                delta_qkv = up @ down
++                lora_weights[f"layers.{l_idx}.nar_self_attn.q_proj.delta"] = delta_qkv[:2048, :]
++                lora_weights[f"layers.{l_idx}.nar_self_attn.k_proj.delta"] = delta_qkv[2048:3072, :]
++                lora_weights[f"layers.{l_idx}.nar_self_attn.v_proj.delta"] = delta_qkv[3072:4096, :]
++            else:
++                for p in ("q_proj", "k_proj", "v_proj"):
++                    d, u = _get_pair(f"{l_prefix}self_attn.{p}")
++                    if d is not None:
++                        lora_weights[f"layers.{l_idx}.nar_self_attn.{p}.lora_a"] = d
++                        lora_weights[f"layers.{l_idx}.nar_self_attn.{p}.lora_b"] = u
++
++            down, up = _get_pair(f"{l_prefix}self_attn.o_proj")
++            if down is not None:
++                lora_weights[f"layers.{l_idx}.nar_self_attn.o_proj.delta"] = up @ down
++
++            down, up = _get_pair(f"{l_prefix}mlp.gate_up_proj")
++            if down is not None:
++                delta_gu = up @ down
++                lora_weights[f"layers.{l_idx}.nar_mlp.gate_proj.delta"] = delta_gu[:6144, :]
++                lora_weights[f"layers.{l_idx}.nar_mlp.up_proj.delta"] = delta_gu[6144:, :]
++            else:
++                for p in ("gate_proj", "up_proj"):
++                    d, u = _get_pair(f"{l_prefix}mlp.{p}")
++                    if d is not None:
++                        lora_weights[f"layers.{l_idx}.nar_mlp.{p}.lora_a"] = d
++                        lora_weights[f"layers.{l_idx}.nar_mlp.{p}.lora_b"] = u
++
++            down, up = _get_pair(f"{l_prefix}mlp.down_proj")
++            if down is not None:
++                lora_weights[f"layers.{l_idx}.nar_mlp.down_proj.delta"] = up @ down
+ 
+         return cls(lora_weights=lora_weights, io_weights=io_weights)
+ 
+@@ -245,59 +236,63 @@ class ARLoRAAdapter:
+ 
+     @classmethod
+     def from_safetensors(cls, path: Path | str) -> "ARLoRAAdapter":
+-        from safetensors import safe_open
+         path = Path(path)
++        raw = mx.load(str(path))
++        keys = set(raw.keys())
+         lora_weights: dict[str, mx.array] = {}
+-        with safe_open(str(path), framework="pt") as f:
+-            keys = list(f.keys())
+-            prefix = "text_encoders." if any(k.startswith("text_encoders.") for k in keys) else ""
+-            for l_idx in range(28):
+-                l_prefix = f"{prefix}model.layers.{l_idx}."
+-                # Attention qkv
+-                qkv_down = f"{l_prefix}self_attn.qkv_proj.lora_down.weight"
+-                qkv_up = f"{l_prefix}self_attn.qkv_proj.lora_up.weight"
+-                if qkv_down in keys and qkv_up in keys:
+-                    down = mx.array(f.get_tensor(qkv_down).float().numpy())
+-                    up = mx.array(f.get_tensor(qkv_up).float().numpy())
+-                    delta_qkv = up @ down
+-                    lora_weights[f"layers.{l_idx}.self_attn.q_proj.delta"] = delta_qkv[:2048, :]
+-                    lora_weights[f"layers.{l_idx}.self_attn.k_proj.delta"] = delta_qkv[2048:3072, :]
+-                    lora_weights[f"layers.{l_idx}.self_attn.v_proj.delta"] = delta_qkv[3072:4096, :]
+-                else:
+-                    for p in ("q_proj", "k_proj", "v_proj"):
+-                        p_down = f"{l_prefix}self_attn.{p}.lora_down.weight"
+-                        p_up = f"{l_prefix}self_attn.{p}.lora_up.weight"
+-                        if p_down in keys and p_up in keys:
+-                            lora_weights[f"layers.{l_idx}.self_attn.{p}.lora_a"] = mx.array(f.get_tensor(p_down).float().numpy())
+-                            lora_weights[f"layers.{l_idx}.self_attn.{p}.lora_b"] = mx.array(f.get_tensor(p_up).float().numpy())
+-                o_down = f"{l_prefix}self_attn.o_proj.lora_down.weight"
+-                o_up = f"{l_prefix}self_attn.o_proj.lora_up.weight"
+-                if o_down in keys and o_up in keys:
+-                    down = mx.array(f.get_tensor(o_down).float().numpy())
+-                    up = mx.array(f.get_tensor(o_up).float().numpy())
+-                    lora_weights[f"layers.{l_idx}.self_attn.o_proj.delta"] = up @ down
+-                # MLP
+-                gu_down = f"{l_prefix}mlp.gate_up_proj.lora_down.weight"
+-                gu_up = f"{l_prefix}mlp.gate_up_proj.lora_up.weight"
+-                if gu_down in keys and gu_up in keys:
+-                    down = mx.array(f.get_tensor(gu_down).float().numpy())
+-                    up = mx.array(f.get_tensor(gu_up).float().numpy())
+-                    delta_gu = up @ down
+-                    lora_weights[f"layers.{l_idx}.mlp.gate_proj.delta"] = delta_gu[:6144, :]
+-                    lora_weights[f"layers.{l_idx}.mlp.up_proj.delta"] = delta_gu[6144:, :]
+-                else:
+-                    for p in ("gate_proj", "up_proj"):
+-                        p_down = f"{l_prefix}mlp.{p}.lora_down.weight"
+-                        p_up = f"{l_prefix}mlp.{p}.lora_up.weight"
+-                        if p_down in keys and p_up in keys:
+-                            lora_weights[f"layers.{l_idx}.mlp.{p}.lora_a"] = mx.array(f.get_tensor(p_down).float().numpy())
+-                            lora_weights[f"layers.{l_idx}.mlp.{p}.lora_b"] = mx.array(f.get_tensor(p_up).float().numpy())
+-                down_down = f"{l_prefix}mlp.down_proj.lora_down.weight"
+-                down_up = f"{l_prefix}mlp.down_proj.lora_up.weight"
+-                if down_down in keys and down_up in keys:
+-                    down = mx.array(f.get_tensor(down_down).float().numpy())
+-                    up = mx.array(f.get_tensor(down_up).float().numpy())
+-                    lora_weights[f"layers.{l_idx}.mlp.down_proj.delta"] = up @ down
++        if any(k.startswith("text_encoders.") for k in keys):
++            prefix = "text_encoders."
++        elif any(k.startswith("diffusion_model.") for k in keys):
++            prefix = "diffusion_model."
++        else:
++            prefix = ""
++
++        def _get_pair(base: str):
++            for dn, up in (("lora_down.weight", "lora_up.weight"), ("lora_A.weight", "lora_B.weight")):
++                dk, uk = f"{base}.{dn}", f"{base}.{up}"
++                if dk in keys and uk in keys:
++                    d = raw[dk].astype(mx.float32)
++                    u = raw[uk].astype(mx.float32)
++                    ak = f"{base}.alpha"
++                    if ak in keys:
++                        alpha = float(raw[ak].item())
++                        rank = d.shape[0]
++                        if rank > 0:
++                            u = u * (alpha / rank)
++                    return d, u
++            return None, None
++
++        for l_idx in range(28):
++            l_prefix = f"{prefix}model.layers.{l_idx}."
++            down, up = _get_pair(f"{l_prefix}self_attn.qkv_proj")
++            if down is not None:
++                delta_qkv = up @ down
++                lora_weights[f"layers.{l_idx}.self_attn.q_proj.delta"] = delta_qkv[:2048, :]
++                lora_weights[f"layers.{l_idx}.self_attn.k_proj.delta"] = delta_qkv[2048:3072, :]
++                lora_weights[f"layers.{l_idx}.self_attn.v_proj.delta"] = delta_qkv[3072:4096, :]
++            else:
++                for p in ("q_proj", "k_proj", "v_proj"):
++                    d, u = _get_pair(f"{l_prefix}self_attn.{p}")
++                    if d is not None:
++                        lora_weights[f"layers.{l_idx}.self_attn.{p}.lora_a"] = d
++                        lora_weights[f"layers.{l_idx}.self_attn.{p}.lora_b"] = u
++            down, up = _get_pair(f"{l_prefix}self_attn.o_proj")
++            if down is not None:
++                lora_weights[f"layers.{l_idx}.self_attn.o_proj.delta"] = up @ down
++            down, up = _get_pair(f"{l_prefix}mlp.gate_up_proj")
++            if down is not None:
++                delta_gu = up @ down
++                lora_weights[f"layers.{l_idx}.mlp.gate_proj.delta"] = delta_gu[:6144, :]
++                lora_weights[f"layers.{l_idx}.mlp.up_proj.delta"] = delta_gu[6144:, :]
++            else:
++                for p in ("gate_proj", "up_proj"):
++                    d, u = _get_pair(f"{l_prefix}mlp.{p}")
++                    if d is not None:
++                        lora_weights[f"layers.{l_idx}.mlp.{p}.lora_a"] = d
++                        lora_weights[f"layers.{l_idx}.mlp.{p}.lora_b"] = u
++            down, up = _get_pair(f"{l_prefix}mlp.down_proj")
++            if down is not None:
++                lora_weights[f"layers.{l_idx}.mlp.down_proj.delta"] = up @ down
+         return cls(lora_weights=lora_weights)
+ 
+     @classmethod

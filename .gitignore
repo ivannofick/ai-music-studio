@@ -17,6 +17,8 @@ build/
 __pycache__/
 *.pyc
 .venv/
+.stems-venv/
+mlx-Yue/
 
 # never commit weights or generated audio
 *.safetensors

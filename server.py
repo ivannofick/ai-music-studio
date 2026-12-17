@@ -31,6 +31,7 @@ import sys
 import threading
 import time
 import urllib.parse
+import urllib.request
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -257,6 +258,16 @@ def run_job(job: dict) -> None:
             job["state"] = "done"
             job["phase"] = "done"
             job["progress"] = 1.0
+            pending_meta = project / "requests" / f"{job['output_name']}.meta.json"
+            if pending_meta.is_file():
+                try:
+                    artifact = artifact_dir(project / "outputs" / job["output_name"])
+                    saved = save_song_meta(artifact, json.loads(pending_meta.read_text(encoding="utf-8")))
+                    if saved:
+                        apply_flac_metadata(artifact, saved)
+                    pending_meta.unlink()
+                except Exception:
+                    pass
             job["result"] = read_result(project, job["output_name"])
             if job["result"].get("audio"):
                 job["result"]["mp3_url"] = ensure_mp3(project, job["output_name"])
@@ -313,6 +324,74 @@ def read_result(project: Path, name: str) -> dict:
     return result
 
 
+META_KEYS = ("title", "artist", "lyricist", "composer", "album", "genre", "year")
+
+
+def load_song_meta(artifact: Path) -> dict:
+    meta_file = artifact / "metadata.json"
+    if not meta_file.is_file():
+        return {}
+    try:
+        raw = json.loads(meta_file.read_text(encoding="utf-8"))
+        return {k: str(raw.get(k) or "").strip() for k in META_KEYS if str(raw.get(k) or "").strip()}
+    except Exception:
+        return {}
+
+
+def save_song_meta(artifact: Path, payload: dict) -> dict:
+    clean = {k: str(payload.get(k) or "").strip()[:200] for k in META_KEYS}
+    clean = {k: v for k, v in clean.items() if v}
+    meta_file = artifact / "metadata.json"
+    meta_file.write_text(json.dumps(clean, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return clean
+
+
+def ffmpeg_metadata_args(meta: dict) -> list:
+    mapping = (("title", "title"), ("artist", "artist"), ("lyricist", "lyricist"),
+               ("composer", "composer"), ("album", "album"), ("genre", "genre"), ("year", "date"))
+    args = []
+    for key, tag in mapping:
+        val = (meta.get(key) or "").strip()
+        if val:
+            args += ["-metadata", f"{tag}={val}"]
+    return args
+
+
+def needs_rebuild(source: Path, target: Path, artifact: Path) -> bool:
+    if not target.is_file() or target.stat().st_mtime < source.stat().st_mtime:
+        return True
+    meta_file = artifact / "metadata.json"
+    return meta_file.is_file() and target.stat().st_mtime < meta_file.stat().st_mtime
+
+
+def apply_flac_metadata(artifact: Path, meta: dict) -> bool:
+    source = artifact / "audio.flac"
+    if not source.is_file():
+        return False
+    tmp = artifact / "audio.tagged.flac"
+    cmd = [ffmpeg_binary(), "-y", "-hide_banner", "-loglevel", "error", "-i", str(source),
+           "-map", "0:a", "-map_metadata", "-1", *ffmpeg_metadata_args(meta), "-c:a", "copy", str(tmp)]
+    done = subprocess.run(cmd, capture_output=True, text=True)
+    if done.returncode != 0 or not tmp.is_file():
+        if tmp.is_file():
+            tmp.unlink()
+        return False
+    tmp.replace(source)
+    return True
+
+
+def safe_filename(title: str, fallback: str) -> str:
+    """Clean a song title for use as a macOS filename (preserves spaces & capitalization)."""
+    clean = re.sub(r'[\\/:*?"<>|\r\n\t]+', " ", (title or "").strip())
+    clean = re.sub(r"\s+", " ", clean).strip(" .")[:120]
+    return clean or fallback
+
+
+def export_stem(artifact: Path, name: str) -> str:
+    meta = load_song_meta(artifact)
+    return safe_filename(meta.get("title") or "", name)
+
+
 def ensure_mp3(project: Path, name: str) -> str:
     """Export the 320k MP3 next to the artifact; returns its /files/ URL or "".
 
@@ -323,14 +402,426 @@ def ensure_mp3(project: Path, name: str) -> str:
     source = artifact / "audio.flac"
     if not source.is_file():
         return ""
-    target = artifact / "audio.mp3"
-    if not target.is_file() or target.stat().st_mtime < source.stat().st_mtime:
+    stem = export_stem(artifact, name)
+    target = artifact / f"{stem}.mp3"
+    if needs_rebuild(source, target, artifact):
+        meta = load_song_meta(artifact)
         cmd = [ffmpeg_binary(), "-y", "-hide_banner", "-loglevel", "error", "-i", str(source),
-               "-c:a", "libmp3lame", "-b:a", "320k", str(target)]
+               "-map_metadata", "-1", *ffmpeg_metadata_args(meta),
+               "-c:a", "libmp3lame", "-b:a", "320k", "-id3v2_version", "3", str(target)]
         done = subprocess.run(cmd, capture_output=True, text=True)
         if done.returncode != 0 or not target.is_file():
             return ""
-    return "/files/" + target.relative_to(project).as_posix()
+    return "/files/" + urllib.parse.quote(target.relative_to(project).as_posix(), safe="/")
+
+
+def ensure_wav(project: Path, name: str) -> str:
+    """Export 48 kHz 16-bit PCM WAV next to the artifact; returns its /files/ URL or ""."""
+    artifact = artifact_dir(project / "outputs" / name)
+    source = artifact / "audio.flac"
+    if not source.is_file():
+        return ""
+    stem = export_stem(artifact, name)
+    target = artifact / f"{stem}.wav"
+    if needs_rebuild(source, target, artifact):
+        meta = load_song_meta(artifact)
+        cmd = [ffmpeg_binary(), "-y", "-hide_banner", "-loglevel", "error", "-i", str(source),
+               "-map_metadata", "-1", *ffmpeg_metadata_args(meta),
+               "-c:a", "pcm_s16le", str(target)]
+        done = subprocess.run(cmd, capture_output=True, text=True)
+        if done.returncode != 0 or not target.is_file():
+            return ""
+    return "/files/" + urllib.parse.quote(target.relative_to(project).as_posix(), safe="/")
+
+
+def ensure_mp4(project: Path, name: str) -> str:
+    """Export 1280x720 H.264 + AAC 320k MP4 with audio waveform next to the artifact."""
+    artifact = artifact_dir(project / "outputs" / name)
+    source = artifact / "audio.flac"
+    if not source.is_file():
+        return ""
+    stem = export_stem(artifact, name)
+    target = artifact / f"{stem}.mp4"
+    if needs_rebuild(source, target, artifact):
+        meta = load_song_meta(artifact)
+        cmd = [
+            ffmpeg_binary(), "-y", "-hide_banner", "-loglevel", "error",
+            "-i", str(source),
+            "-f", "lavfi", "-i", "color=c=#0a0a0c:s=1280x720:r=24",
+            "-filter_complex",
+            "[0:a]showwaves=s=1280x360:mode=cline:rate=24:colors=#d8a15c[sw];"
+            "[1:v][sw]overlay=0:(H-h)/2:shortest=1[v]",
+            "-map", "[v]", "-map", "0:a",
+            "-map_metadata", "-1", *ffmpeg_metadata_args(meta),
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-b:a", "320k", "-movflags", "+faststart",
+            str(target),
+        ]
+        done = subprocess.run(cmd, capture_output=True, text=True)
+        if done.returncode != 0 or not target.is_file():
+            return ""
+    return "/files/" + urllib.parse.quote(target.relative_to(project).as_posix(), safe="/")
+
+
+def probe_audio_info(path: Path) -> tuple:
+    """Return (sample_rate, duration_seconds) via ffprobe, or (48000, None)."""
+    ffprobe = str(Path(ffmpeg_binary()).with_name("ffprobe"))
+    if not Path(ffprobe).is_file():
+        ffprobe = shutil.which("ffprobe") or "ffprobe"
+    try:
+        out = subprocess.run(
+            [ffprobe, "-v", "error", "-select_streams", "a:0",
+             "-show_entries", "stream=sample_rate:format=duration",
+             "-of", "json", str(path)],
+            capture_output=True, text=True, timeout=10,
+        )
+        if out.returncode == 0:
+            data = json.loads(out.stdout)
+            sr = int((data.get("streams") or [{}])[0].get("sample_rate") or 48000)
+            dur = data.get("format", {}).get("duration")
+            return sr, (float(dur) if dur is not None else None)
+    except Exception:
+        pass
+    return 48000, None
+
+
+def parse_tweak_params(params: dict) -> dict:
+    trim_end = params.get("trim_end")
+    try:
+        trim_end = float(trim_end) if trim_end not in (None, "") else None
+    except (TypeError, ValueError):
+        trim_end = None
+    return {
+        "pitch": max(-6.0, min(6.0, float(params.get("pitch", 0.0)))),
+        "tempo": max(0.75, min(1.35, float(params.get("tempo", 1.0)))),
+        "eq_low": max(-12.0, min(12.0, float(params.get("eq_low", 0.0)))),
+        "eq_mid": max(-12.0, min(12.0, float(params.get("eq_mid", 0.0)))),
+        "eq_high": max(-12.0, min(12.0, float(params.get("eq_high", 0.0)))),
+        "stereo": max(0.5, min(2.0, float(params.get("stereo", 1.0)))),
+        "reverb": max(0.0, min(0.5, float(params.get("reverb", 0.0)))),
+        "loudnorm": bool(params.get("loudnorm", False)),
+        "trim_start": max(0.0, float(params.get("trim_start", 0.0))),
+        "trim_end": trim_end,
+        "fade_in": max(0.0, min(15.0, float(params.get("fade_in", 0.0)))),
+        "fade_out": max(0.0, min(15.0, float(params.get("fade_out", 0.0)))),
+    }
+
+
+def build_tweak_filter(sr: int, p: dict, clip_duration: float = None, apply_fades: bool = True) -> str:
+    filters = []
+    if abs(p["pitch"]) > 1e-4:
+        ratio = 2.0 ** (p["pitch"] / 12.0)
+        filters.append(f"asetrate={sr * ratio:.4f}")
+        filters.append("aresample=48000")
+    if abs(p["tempo"] - 1.0) > 1e-4:
+        filters.append(f"atempo={p['tempo']:.4f}")
+    if p["reverb"] > 0.005:
+        filters.append(f"aecho=0.8:0.88:28:{p['reverb']:.3f}")
+    if abs(p["eq_low"]) > 1e-4:
+        filters.append(f"equalizer=f=120:t=q:w=1.2:g={p['eq_low']:.2f}")
+    if abs(p["eq_mid"]) > 1e-4:
+        filters.append(f"equalizer=f=3200:t=q:w=1.5:g={p['eq_mid']:.2f}")
+    if abs(p["eq_high"]) > 1e-4:
+        filters.append(f"equalizer=f=10000:t=q:w=1.0:g={p['eq_high']:.2f}")
+    if abs(p["stereo"] - 1.0) > 1e-4:
+        filters.append(f"extrastereo=m={p['stereo']:.3f}")
+    if apply_fades:
+        if p["fade_in"] > 0.05:
+            filters.append(f"afade=t=in:st=0:d={p['fade_in']:.2f}")
+        if p["fade_out"] > 0.05 and clip_duration:
+            speed = (2.0 ** (p["pitch"] / 12.0)) * p["tempo"]
+            out_dur = clip_duration / max(0.25, speed)
+            st = max(0.0, out_dur - p["fade_out"])
+            filters.append(f"afade=t=out:st={st:.2f}:d={p['fade_out']:.2f}")
+    if p["loudnorm"]:
+        filters.append("loudnorm=I=-14:TP=-1.0:LRA=11")
+    filters.append("aresample=48000")
+    return ",".join(filters)
+
+
+def compute_waveform_peaks(project: Path, name: str, buckets: int = 240) -> dict:
+    """Fast waveform amplitude peaks via ffmpeg mono 800Hz f32le decode."""
+    import struct
+    src_folder = project / "outputs" / name
+    if not inside(project / "outputs", src_folder) or not src_folder.is_dir():
+        raise ValueError("invalid song")
+    source = artifact_dir(src_folder) / "audio.flac"
+    if not source.is_file():
+        raise ValueError("no audio.flac found")
+    require_ffmpeg()
+    _, dur = probe_audio_info(source)
+    cmd = [
+        ffmpeg_binary(), "-v", "error", "-i", str(source),
+        "-ac", "1", "-ar", "800", "-f", "f32le", "pipe:1",
+    ]
+    done = subprocess.run(cmd, capture_output=True)
+    if done.returncode != 0 or not done.stdout:
+        raise RuntimeError("failed to decode waveform")
+    raw = done.stdout
+    count = len(raw) // 4
+    if count == 0:
+        return {"peaks": [0.0] * buckets, "duration": dur or 0.0}
+    samples = struct.unpack(f"<{count}f", raw[:count * 4])
+    step = max(1, count // buckets)
+    peaks = []
+    max_val = 1e-6
+    for i in range(0, count, step):
+        chunk = samples[i:i + step]
+        pk = max((abs(x) for x in chunk), default=0.0)
+        peaks.append(pk)
+        if pk > max_val:
+            max_val = pk
+    peaks = [round(min(1.0, v / max_val), 3) for v in peaks[:buckets]]
+    return {"peaks": peaks, "duration": round(dur or 0.0, 3)}
+
+
+def restore_original_audio(project: Path, name: str) -> dict:
+    """Restore audio.original.flac back to audio.flac and remove tweak.json."""
+    src_folder = project / "outputs" / name
+    if not inside(project / "outputs", src_folder) or not src_folder.is_dir():
+        raise ValueError("invalid song")
+    art = artifact_dir(src_folder)
+    backup = art / "audio.original.flac"
+    if not backup.is_file():
+        raise ValueError("no original backup found")
+    target = art / "audio.flac"
+    shutil.copy2(backup, target)
+    backup.unlink()
+    tj = art / "tweak.json"
+    if tj.is_file():
+        tj.unlink()
+    _, dur = probe_audio_info(target)
+    rj = art / "result.json"
+    if rj.is_file() and dur is not None:
+        try:
+            rdata = json.loads(rj.read_text(encoding="utf-8"))
+            rdata["audio_seconds"] = round(dur, 3)
+            rj.write_text(json.dumps(rdata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        except Exception:
+            pass
+    ensure_mp3(project, name)
+    ensure_wav(project, name)
+    return {"ok": True, "name": name, "audio_seconds": dur}
+
+
+def render_tweak_preview(project: Path, name: str, params: dict) -> bytes:
+    """Render a fast 25s MP3 preview with the exact tweak filter chain (no files written)."""
+    src_folder = project / "outputs" / name
+    if not inside(project / "outputs", src_folder) or not src_folder.is_dir():
+        raise ValueError("invalid song")
+    src_artifact = artifact_dir(src_folder)
+    orig = src_artifact / "audio.original.flac"
+    source = orig if orig.is_file() else (src_artifact / "audio.flac")
+    if not source.is_file():
+        raise ValueError("no audio.flac found in source song")
+    require_ffmpeg()
+
+    p = parse_tweak_params(params)
+    sr, total_dur = probe_audio_info(source)
+    start = max(0.0, float(params.get("start", 30.0)))
+    duration = max(5.0, min(60.0, float(params.get("duration", 25.0))))
+    if total_dur and start >= max(0.0, total_dur - 5.0):
+        start = 0.0
+
+    af = build_tweak_filter(sr, p, apply_fades=False)
+    cmd = [
+        ffmpeg_binary(), "-y", "-hide_banner", "-loglevel", "error",
+        "-ss", f"{start:.2f}", "-t", f"{duration:.2f}",
+        "-i", str(source),
+        "-af", af, "-ar", "48000",
+        "-c:a", "libmp3lame", "-b:a", "192k", "-f", "mp3", "pipe:1",
+    ]
+    done = subprocess.run(cmd, capture_output=True)
+    if done.returncode != 0 or not done.stdout:
+        err = done.stderr.decode("utf-8", errors="replace").strip()
+        raise RuntimeError(f"ffmpeg preview failed: {err}")
+    return done.stdout
+
+
+def save_edited_audio(project: Path, name: str, raw_wav: bytes, mode: str, suffix: str, loudnorm: bool) -> dict:
+    """Save a rendered WAV mixdown from the Web Audio DAW as mirror or overwrite."""
+    src_folder = project / "outputs" / name
+    if not inside(project / "outputs", src_folder) or not src_folder.is_dir():
+        raise ValueError("invalid song")
+    if not raw_wav:
+        raise ValueError("empty audio body")
+    require_ffmpeg()
+
+    src_artifact = artifact_dir(src_folder)
+    src_meta = load_song_meta(src_artifact)
+    mode = "overwrite" if mode == "overwrite" else "mirror"
+
+    if mode == "overwrite":
+        target_name = name
+        dst_artifact = src_artifact
+        orig = src_artifact / "audio.flac"
+        backup = src_artifact / "audio.original.flac"
+        if orig.is_file() and not backup.is_file():
+            shutil.copy2(orig, backup)
+    else:
+        mirror_base = slug(src_meta.get("title") or name, name)
+        target_name = unique_id(project, f"{mirror_base}-{slug(suffix or 'edit', 'edit')[:24]}")
+        dst_artifact = project / "outputs" / target_name
+        dst_artifact.mkdir(parents=True, exist_ok=True)
+        for fname in ("metadata.json", "request.json", "result.json", "score.abc"):
+            src_f = src_artifact / fname
+            if src_f.is_file():
+                shutil.copy2(src_f, dst_artifact / fname)
+
+    tmp_wav = dst_artifact / "audio.daw.tmp.wav"
+    out_flac = dst_artifact / ("audio.tweaked.flac" if mode == "overwrite" else "audio.flac")
+    tmp_wav.write_bytes(raw_wav)
+    try:
+        meta = load_song_meta(dst_artifact)
+        af = "loudnorm=I=-14:TP=-1.0:LRA=11,aresample=48000" if loudnorm else "aresample=48000"
+        cmd = [
+            ffmpeg_binary(), "-y", "-hide_banner", "-loglevel", "error",
+            "-i", str(tmp_wav),
+            "-af", af, "-ar", "48000",
+            "-map_metadata", "-1", *ffmpeg_metadata_args(meta),
+            "-c:a", "flac", "-sample_fmt", "s32", "-bits_per_raw_sample", "24",
+            str(out_flac),
+        ]
+        done = subprocess.run(cmd, capture_output=True, text=True)
+        if done.returncode != 0 or not out_flac.is_file():
+            if mode != "overwrite":
+                shutil.rmtree(dst_artifact, ignore_errors=True)
+            raise RuntimeError(f"ffmpeg save-edit failed: {done.stderr.strip()}")
+    finally:
+        if tmp_wav.is_file():
+            tmp_wav.unlink()
+
+    final_flac = dst_artifact / "audio.flac"
+    if mode == "overwrite":
+        out_flac.replace(final_flac)
+
+    _, new_dur = probe_audio_info(final_flac)
+    rj = dst_artifact / "result.json"
+    if rj.is_file() and new_dur is not None:
+        try:
+            rdata = json.loads(rj.read_text(encoding="utf-8"))
+            rdata["audio_seconds"] = round(new_dur, 3)
+            rj.write_text(json.dumps(rdata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        except Exception:
+            pass
+
+    mp3_url = ensure_mp3(project, target_name)
+    wav_url = ensure_wav(project, target_name)
+    return {
+        "ok": True,
+        "mode": mode,
+        "name": target_name,
+        "audio": "/files/" + final_flac.relative_to(project).as_posix(),
+        "mp3": mp3_url,
+        "wav": wav_url,
+        "audio_seconds": new_dur,
+    }
+
+
+def render_tweak_mirror(project: Path, name: str, params: dict) -> dict:
+    """Apply audio tweak either to a new mirror folder (mode='mirror') or in-place (mode='overwrite')."""
+    src_folder = project / "outputs" / name
+    if not inside(project / "outputs", src_folder) or not src_folder.is_dir():
+        raise ValueError("invalid song")
+    src_artifact = artifact_dir(src_folder)
+    source = src_artifact / "audio.flac"
+    if not source.is_file():
+        raise ValueError("no audio.flac found in source song")
+    require_ffmpeg()
+
+    mode = str(params.get("mode") or "mirror").strip().lower()
+    if mode not in ("mirror", "overwrite"):
+        mode = "mirror"
+
+    p = parse_tweak_params(params)
+    suffix = slug(str(params.get("suffix") or "mirror"), "mirror")[:24]
+    src_meta = load_song_meta(src_artifact)
+
+    if mode == "overwrite":
+        target_name = name
+        dst_artifact = src_artifact
+        backup = src_artifact / "audio.original.flac"
+        if not backup.is_file():
+            shutil.copy2(source, backup)
+        source = backup
+        out_flac = src_artifact / "audio.tweaked.flac"
+    else:
+        mirror_base = slug(src_meta.get("title") or name, name)
+        target_name = unique_id(project, f"{mirror_base}-{suffix}")
+        dst_artifact = project / "outputs" / target_name
+        dst_artifact.mkdir(parents=True, exist_ok=True)
+        for fname in ("metadata.json", "request.json", "result.json", "score.abc"):
+            src_f = src_artifact / fname
+            if src_f.is_file():
+                shutil.copy2(src_f, dst_artifact / fname)
+        out_flac = dst_artifact / "audio.flac"
+
+    sr, src_dur = probe_audio_info(source)
+    trim_start = p["trim_start"]
+    trim_end = p["trim_end"]
+    if trim_end is not None and src_dur is not None:
+        trim_end = min(src_dur, trim_end)
+    if trim_end is not None and trim_end <= trim_start + 1.0:
+        trim_end = None
+    clip_dur = (trim_end - trim_start) if trim_end is not None else ((src_dur - trim_start) if src_dur else None)
+    af = build_tweak_filter(sr, p, clip_duration=clip_dur, apply_fades=True)
+
+    meta = load_song_meta(dst_artifact)
+    cmd = [ffmpeg_binary(), "-y", "-hide_banner", "-loglevel", "error"]
+    if trim_start > 0.05:
+        cmd += ["-ss", f"{trim_start:.3f}"]
+    if trim_end is not None:
+        cmd += ["-to", f"{trim_end:.3f}"]
+    cmd += [
+        "-i", str(source),
+        "-af", af,
+        "-ar", "48000",
+        "-map_metadata", "-1", *ffmpeg_metadata_args(meta),
+        "-c:a", "flac", "-sample_fmt", "s32", "-bits_per_raw_sample", "24",
+        str(out_flac),
+    ]
+    done = subprocess.run(cmd, capture_output=True, text=True)
+    if done.returncode != 0 or not out_flac.is_file():
+        if mode == "overwrite":
+            if out_flac.is_file():
+                out_flac.unlink()
+        else:
+            shutil.rmtree(dst_artifact, ignore_errors=True)
+        raise RuntimeError(f"ffmpeg tweak failed: {done.stderr.strip()}")
+
+    final_flac = dst_artifact / "audio.flac"
+    if mode == "overwrite":
+        out_flac.replace(final_flac)
+
+    _, new_dur = probe_audio_info(final_flac)
+    rj = dst_artifact / "result.json"
+    if rj.is_file() and new_dur is not None:
+        try:
+            rdata = json.loads(rj.read_text(encoding="utf-8"))
+            rdata["audio_seconds"] = round(new_dur, 3)
+            rj.write_text(json.dumps(rdata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        except Exception:
+            pass
+
+    tweak_info = {
+        "mode": mode,
+        "source": name,
+        **p,
+    }
+    (dst_artifact / "tweak.json").write_text(json.dumps(tweak_info, indent=2) + "\n", encoding="utf-8")
+
+    mp3_url = ensure_mp3(project, target_name)
+    wav_url = ensure_wav(project, target_name)
+    return {
+        "ok": True,
+        "mode": mode,
+        "name": target_name,
+        "audio": "/files/" + final_flac.relative_to(project).as_posix(),
+        "mp3": mp3_url,
+        "wav": wav_url,
+        "audio_seconds": new_dur,
+        "tweak": tweak_info,
+    }
 
 
 def worker() -> None:
@@ -366,6 +857,202 @@ def cancel_job(job: dict) -> bool:
 
 # ---------------------------------------------------------------- library
 
+def extract_timeline_markers(abc_path: Path, total_duration: float) -> dict:
+    """Parse score.abc into timed section markers and chord labels scaled to total_duration."""
+    if not abc_path.is_file():
+        return {"bpm": None, "key": "", "sections": []}
+    try:
+        text = abc_path.read_text(encoding="utf-8", errors="replace")
+    except Exception:
+        return {"bpm": None, "key": "", "sections": []}
+
+    bpm = None
+    key = ""
+    sections = []
+    cur_sec = None
+    in_vocal = False
+    total_bars = 0
+
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if line.startswith("K:"):
+            key = line[2:].strip()
+        elif line.startswith("Q:"):
+            m = re.search(r"=(\d+)", line)
+            if m:
+                bpm = int(m.group(1))
+        elif line.startswith("%"):
+            label = line.lstrip("% ").strip() or "section"
+            cur_sec = {"label": label, "start_bar": total_bars, "bars": 0, "chords": []}
+            sections.append(cur_sec)
+        elif line.startswith("V:"):
+            in_vocal = "vocal" in line.lower()
+        elif in_vocal and not line.startswith(("X:", "T:", "M:", "L:")):
+            bars = line.count("|")
+            if bars > 0:
+                if cur_sec is None:
+                    cur_sec = {"label": "main", "start_bar": 0, "bars": 0, "chords": []}
+                    sections.append(cur_sec)
+                cur_sec["bars"] += bars
+                total_bars += bars
+                for ch in re.findall(r'"([^"]+)"', line):
+                    if ch not in ("Vocal Melody", "Ins Melody", "Vocal", "Inst."):
+                        if not cur_sec["chords"] or cur_sec["chords"][-1] != ch:
+                            cur_sec["chords"].append(ch)
+
+    if not sections or total_bars <= 0 or not total_duration:
+        return {"bpm": bpm, "key": key, "sections": []}
+
+    out = []
+    for sec in sections:
+        if sec["bars"] <= 0:
+            continue
+        st = (sec["start_bar"] / total_bars) * total_duration
+        en = ((sec["start_bar"] + sec["bars"]) / total_bars) * total_duration
+        out.append({
+            "label": sec["label"],
+            "start": round(st, 2),
+            "end": round(en, 2),
+            "chords": sec["chords"][:8],
+        })
+    return {"bpm": bpm, "key": key, "sections": out}
+
+
+def stems_python() -> Path:
+    return STUDIO_DIR / ".stems-venv" / "bin" / "python"
+
+
+def get_existing_stems(project: Path, name: str) -> list:
+    folder = project / "outputs" / name
+    if not inside(project / "outputs", folder) or not folder.is_dir():
+        return []
+    stems_dir = artifact_dir(folder) / "stems"
+    if not stems_dir.is_dir():
+        return []
+    labels = [("vocals", "Vocals"), ("drums", "Drums"), ("bass", "Bass"), ("other", "Instruments")]
+    found = []
+    for sid, label in labels:
+        f = stems_dir / f"{sid}.wav"
+        if f.is_file():
+            found.append({
+                "id": sid,
+                "name": label,
+                "url": "/files/" + urllib.parse.quote(f.relative_to(project).as_posix(), safe="/"),
+                "bytes": f.stat().st_size,
+            })
+    return found
+
+
+def separate_stems(project: Path, name: str, force: bool = False) -> dict:
+    """Split outputs/<name>/audio.flac into 4 stems (vocals, drums, bass, other) using local Demucs."""
+    folder = project / "outputs" / name
+    if not inside(project / "outputs", folder) or not folder.is_dir():
+        raise ValueError("invalid song")
+    art = artifact_dir(folder)
+    source = art / "audio.flac"
+    if not source.is_file():
+        raise ValueError("no audio.flac found")
+
+    if not force:
+        existing = get_existing_stems(project, name)
+        if len(existing) == 4:
+            return {"ok": True, "cached": True, "stems": existing}
+
+    py = stems_python()
+    if not py.is_file():
+        raise RuntimeError("Demucs environment (.stems-venv) belum selesai di-install")
+
+    stems_dir = art / "stems"
+    tmp_out = art / ".demucs_tmp"
+    if tmp_out.exists():
+        shutil.rmtree(tmp_out, ignore_errors=True)
+    tmp_out.mkdir(parents=True, exist_ok=True)
+    stems_dir.mkdir(parents=True, exist_ok=True)
+
+    # Convert to temporary WAV for reliable demucs loading (avoids torchaudio flac backend issues)
+    tmp_in = tmp_out / "input.wav"
+    require_ffmpeg()
+    subprocess.run(
+        [ffmpeg_binary(), "-y", "-hide_banner", "-loglevel", "error", "-i", str(source),
+         "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(tmp_in)],
+        check=True, capture_output=True, text=True,
+    )
+
+    env = os.environ.copy()
+    env["PYTORCH_ENABLE_MPS_FALLBACK"] = "1"
+    last_err = ""
+    for device in ("mps", "cpu"):
+        cmd = [str(py), "-m", "demucs", "-n", "htdemucs", "-d", device, "-o", str(tmp_out), str(tmp_in)]
+        done = subprocess.run(cmd, capture_output=True, text=True, env=env)
+        if done.returncode == 0:
+            break
+        last_err = (done.stderr or done.stdout or "").strip()[-400:]
+    else:
+        shutil.rmtree(tmp_out, ignore_errors=True)
+        raise RuntimeError(f"Demucs failed: {last_err}")
+
+    produced = tmp_out / "htdemucs" / "input"
+    for sid in ("vocals", "drums", "bass", "other"):
+        src_s = produced / f"{sid}.wav"
+        if src_s.is_file():
+            shutil.move(str(src_s), str(stems_dir / f"{sid}.wav"))
+    shutil.rmtree(tmp_out, ignore_errors=True)
+    return {"ok": True, "cached": False, "stems": get_existing_stems(project, name)}
+
+
+def extract_chords_summary(abc_path: Path) -> dict:
+    """Parse Key, Tempo, Meter, and section chord progressions from an ABC score."""
+    try:
+        text = abc_path.read_text(encoding="utf-8", errors="replace")
+    except Exception:
+        return {}
+    key = ""
+    tempo = ""
+    meter = ""
+    sections = []
+    cur_sec = "main"
+    cur_chords = []
+    unique_chords = []
+
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if line.startswith("K:"):
+            key = line[2:].strip()
+        elif line.startswith("M:"):
+            meter = line[2:].strip()
+        elif line.startswith("Q:"):
+            m = re.search(r"=(\d+)", line)
+            tempo = (m.group(1) + " BPM") if m else line[2:].strip()
+        elif line.startswith("%"):
+            if cur_chords:
+                sections.append({"section": cur_sec, "chords": cur_chords})
+                cur_chords = []
+            cur_sec = line.lstrip("% ").strip() or "section"
+        elif not line.startswith(("X:", "T:", "L:", "V:")):
+            for ch in re.findall(r'"([^"]+)"', line):
+                if ch in ("Vocal Melody", "Ins Melody", "Vocal", "Inst."):
+                    continue
+                if not cur_chords or cur_chords[-1] != ch:
+                    cur_chords.append(ch)
+                if ch not in unique_chords:
+                    unique_chords.append(ch)
+    if cur_chords:
+        sections.append({"section": cur_sec, "chords": cur_chords})
+    if not (key or tempo or unique_chords):
+        return {}
+    return {
+        "key": key,
+        "tempo": tempo,
+        "meter": meter,
+        "unique": unique_chords,
+        "sections": sections,
+    }
+
+
 def library(project: Path) -> list:
     out = project / "outputs"
     items = []
@@ -383,6 +1070,7 @@ def library(project: Path) -> list:
                 item["status"] = data.get("status")
                 item["audio_seconds"] = data.get("audio_seconds")
                 item["truncated"] = data.get("truncated")
+                item["elapsed_seconds"] = data.get("elapsed_seconds")
             except Exception:
                 pass
         rq = artifact / "request.json"
@@ -392,6 +1080,8 @@ def library(project: Path) -> list:
                 item["style"] = req.get("style")
                 item["mode"] = req.get("cot")
                 item["seed"] = req.get("seed")
+                item["steps"] = (req.get("generation_config") or {}).get("ode_steps")
+                item["source_audio"] = req.get("source_audio")
                 item["lyrics"] = (req.get("lyrics") or "")[:4000]
             except Exception:
                 pass
@@ -405,6 +1095,22 @@ def library(project: Path) -> list:
         abc = artifact / "score.abc"
         if abc.is_file():
             item["abc"] = "/files/" + abc.relative_to(project).as_posix()
+            chords = extract_chords_summary(abc)
+            if chords:
+                item["chords"] = chords
+        meta = load_song_meta(artifact)
+        if meta:
+            item["meta"] = meta
+        tj = artifact / "tweak.json"
+        if tj.is_file():
+            try:
+                item["tweak"] = json.loads(tj.read_text(encoding="utf-8"))
+            except Exception:
+                pass
+        orig_audio = artifact / "audio.original.flac"
+        if orig_audio.is_file():
+            item["has_original"] = True
+            item["original_audio"] = "/files/" + orig_audio.relative_to(project).as_posix()
         if (entry / "cover.json").is_file():
             item["kind"] = "cover"
         elif (entry / "transcription.mid").is_file() or (entry / "events.json").is_file():
@@ -417,6 +1123,68 @@ def library(project: Path) -> list:
 
 # ---------------------------------------------------------------- request builders
 
+def list_loras(project: Path) -> list:
+    """List installed LoRA packs (folders or standalone .safetensors) in models/loras/."""
+    root = project / "models" / "loras"
+    if not root.is_dir():
+        return []
+    out = []
+    for entry in sorted(root.iterdir()):
+        if entry.name.startswith("."):
+            continue
+        if entry.is_dir():
+            files = sorted(p for p in entry.iterdir() if p.is_file() and p.suffix.lower() in (".safetensors", ".pt", ".bin"))
+            if not files:
+                continue
+            total_bytes = sum(p.stat().st_size for p in files)
+            out.append({
+                "id": entry.name,
+                "name": entry.name.replace("-", " ").replace("_", " ").title(),
+                "path": str(entry.relative_to(project)),
+                "files": [p.name for p in files],
+                "bytes": total_bytes,
+            })
+        elif entry.is_file() and entry.suffix.lower() in (".safetensors", ".pt", ".bin"):
+            out.append({
+                "id": entry.name,
+                "name": entry.stem.replace("-", " ").replace("_", " ").title(),
+                "path": str(entry.relative_to(project)),
+                "files": [entry.name],
+                "bytes": entry.stat().st_size,
+            })
+    return out
+
+
+def install_hf_lora(project: Path, repo_input: str) -> dict:
+    """Download all .safetensors files from a HuggingFace repo URL or owner/repo into models/loras/<repo>."""
+    raw = (repo_input or "").strip().rstrip("/")
+    m = re.search(r"huggingface\.co/([^/\s]+/[^/\s]+)", raw)
+    repo_id = m.group(1) if m else raw
+    if not re.match(r"^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$", repo_id):
+        raise ValueError("Format repo tidak valid. Contoh: utabbatu/hipdut-yue2-lora atau URL HuggingFace")
+
+    api_url = f"https://huggingface.co/api/models/{repo_id}/tree/main"
+    req = urllib.request.Request(api_url, headers={"User-Agent": "AIMusicStudio/1.0"})
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        entries = json.loads(resp.read().decode("utf-8"))
+    files = [e["path"] for e in entries if isinstance(e, dict) and str(e.get("path", "")).lower().endswith(".safetensors")]
+    if not files:
+        raise ValueError(f"Tidak ditemukan file .safetensors di {repo_id}")
+
+    folder_name = slug(repo_id.split("/")[-1], "lora")
+    dest = project / "models" / "loras" / folder_name
+    dest.mkdir(parents=True, exist_ok=True)
+    downloaded = []
+    for fpath in files:
+        dl_url = f"https://huggingface.co/{repo_id}/resolve/main/{urllib.parse.quote(fpath)}"
+        target = dest / os.path.basename(fpath)
+        done = subprocess.run(["curl", "-L", "--fail", "-sS", "-o", str(target), dl_url], capture_output=True, text=True)
+        if done.returncode != 0 or not target.is_file():
+            raise RuntimeError(f"Gagal download {fpath}: {done.stderr.strip()}")
+        downloaded.append(target.name)
+    return {"ok": True, "id": folder_name, "repo": repo_id, "files": downloaded, "loras": list_loras(project)}
+
+
 def build_generate_request(cfg: dict, payload: dict) -> tuple:
     project = project_dir(cfg)
     style = (payload.get("style") or "").strip()
@@ -425,7 +1193,9 @@ def build_generate_request(cfg: dict, payload: dict) -> tuple:
         raise ValueError("style prompt cannot be empty")
     if not lyrics:
         raise ValueError("lyrics cannot be empty")
-    base = slug(payload.get("id") or style.split(",")[0], "song")
+    raw_meta = payload.get("meta")
+    meta_title = (raw_meta.get("title") or "").strip() if isinstance(raw_meta, dict) else ""
+    base = slug(payload.get("id") or meta_title or style.split(",")[0], "song")
     name = unique_id(project, base)
     steps = int(payload.get("steps") or 32)
     precision = payload.get("precision") or cfg["precision"]
@@ -443,6 +1213,21 @@ def build_generate_request(cfg: dict, payload: dict) -> tuple:
     req_dir.mkdir(parents=True, exist_ok=True)
     req_path = req_dir / f"{name}.json"
     req_path.write_text(json.dumps(request, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    raw_meta = payload.get("meta")
+    if isinstance(raw_meta, dict) and any(str(raw_meta.get(k) or "").strip() for k in META_KEYS):
+        clean_meta = {k: str(raw_meta.get(k) or "").strip()[:200] for k in META_KEYS if str(raw_meta.get(k) or "").strip()}
+        (req_dir / f"{name}.meta.json").write_text(json.dumps(clean_meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    lora_rel = (payload.get("lora") or "").strip()
+    lora_scale = float(payload.get("lora_scale") if payload.get("lora_scale") is not None else 1.0)
+    if lora_rel:
+        lora_target = (project / lora_rel).resolve()
+        if not inside(project / "models" / "loras", lora_target) or not lora_target.exists():
+            raise ValueError("LoRA yang dipilih tidak ditemukan di models/loras/")
+        request["lora"] = lora_rel
+        request["lora_scale"] = lora_scale
+        # AR LoRA requires bf16 in mlx-Yue; auto-upgrade precision if user left default 8bit
+        if not payload.get("precision"):
+            precision = "bf16"
     cmd = [
         str(venv_bin(project, "mlx-yue")), "generate", str(req_path.relative_to(project)),
         "--model", "models/converted", "--vae", "models/vae",
@@ -451,6 +1236,8 @@ def build_generate_request(cfg: dict, payload: dict) -> tuple:
         "--memory-budget-gib", str(float(cfg["memory_budget_gib"])),
         "--output", f"outputs/{name}",
     ]
+    if lora_rel:
+        cmd += ["--lora", lora_rel, "--lora-scale", f"{lora_scale:.2f}"]
     return name, request, cmd
 
 
@@ -471,9 +1258,11 @@ def build_cover_request(cfg: dict, payload: dict) -> tuple:
     lyrics_path = project / "requests" / f"{name}.lyrics.txt"
     lyrics_path.parent.mkdir(parents=True, exist_ok=True)
     lyrics_path.write_text(lyrics, encoding="utf-8")
+    task = payload.get("task") or "melody-full"
+    mode = "full" if task == "full" else "melody"
     request = {
         "id": name, "style": style, "lyrics": lyrics,
-        "cot": payload.get("mode") or "melody", "seed": int(payload.get("seed") or 0),
+        "cot": mode, "seed": int(payload.get("seed") or 0),
         "generation_config": {"ode_steps": steps},
         "source_audio": str(audio),
     }
@@ -482,8 +1271,8 @@ def build_cover_request(cfg: dict, payload: dict) -> tuple:
     cmd = [
         str(venv_bin(project, "mlx-yue")), "cover", "--audio", str(audio),
         "--style", style, "--lyrics-file", str(lyrics_path.relative_to(project)),
-        "--task", payload.get("task") or "melody-full",
-        "--mode", request["cot"], "--seed", str(request["seed"]),
+        "--task", task,
+        "--mode", mode, "--seed", str(request["seed"]),
         "--transcription-model", cfg["transcription_model"],
         "--base-model", cfg["transcription_base_model"],
         "--model", "models/converted", "--vae", "models/vae",
@@ -523,7 +1312,7 @@ def build_transcribe_request(cfg: dict, payload: dict) -> tuple:
 # ---------------------------------------------------------------- http
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "YuE2Studio/1.0"
+    server_version = "AIMusicStudio/1.0"
     cfg = load_config()
 
     def log_message(self, fmt, *args):  # stay quiet
@@ -563,15 +1352,24 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         project = project_dir(self.cfg)
-        if path in ("/", "/index.html"):
+        if path in ("/", "/index.html", "/create", "/cover", "/library", "/editor", "/settings"):
             index = STUDIO_DIR / "ui" / "index.html"
             if not index.is_file():
                 return self.send_json({"error": "ui/index.html is missing"}, 500)
             return self.send_bytes(index.read_bytes(), "text/html; charset=utf-8")
+        if path.startswith("/ui/"):
+            rel = path[len("/ui/"):]
+            asset = (STUDIO_DIR / "ui" / rel).resolve()
+            if not inside(STUDIO_DIR / "ui", asset) or not asset.is_file():
+                return self.send_json({"error": "not found"}, 404)
+            ctype = mimetypes.guess_type(str(asset))[0] or "application/javascript; charset=utf-8"
+            return self.send_bytes(asset.read_bytes(), ctype, 200, {"Cache-Control": "no-store"})
         if path == "/api/health":
             return self.send_json(self.health())
         if path == "/api/config":
             return self.send_json(self.cfg)
+        if path == "/api/loras":
+            return self.send_json({"loras": list_loras(project)})
         if path == "/api/jobs":
             with STATE_LOCK:
                 return self.send_json({"jobs": [self.public_job(JOBS[j]) for j in JOB_ORDER[-40:]]})
@@ -582,6 +1380,40 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(self.public_job(job))
         if path == "/api/library":
             return self.send_json({"songs": library(project), "inputs": self.inputs(project)})
+        if path.startswith("/api/library/") and path.endswith("/peaks"):
+            parts = path.split("/")
+            if len(parts) == 5:
+                name = urllib.parse.unquote(parts[3])
+                try:
+                    return self.send_json(compute_waveform_peaks(project, name))
+                except Exception as exc:
+                    return self.send_json({"error": str(exc)}, 400)
+        if path.startswith("/api/library/") and path.endswith("/markers"):
+            parts = path.split("/")
+            if len(parts) == 5:
+                name = urllib.parse.unquote(parts[3])
+                folder = project / "outputs" / name
+                if not inside(project / "outputs", folder) or not folder.is_dir():
+                    return self.send_json({"error": "invalid song"}, 404)
+                art = artifact_dir(folder)
+                _, dur = probe_audio_info(art / "audio.flac")
+                return self.send_json(extract_timeline_markers(art / "score.abc", dur or 0.0))
+        if path.startswith("/api/library/") and path.endswith("/stems"):
+            parts = path.split("/")
+            if len(parts) == 5:
+                name = urllib.parse.unquote(parts[3])
+                return self.send_json({"stems": get_existing_stems(project, name), "ready": stems_python().is_file()})
+        if path.startswith("/api/library/") and path.endswith("/project"):
+            parts = path.split("/")
+            if len(parts) == 5:
+                name = urllib.parse.unquote(parts[3])
+                folder = project / "outputs" / name
+                if not inside(project / "outputs", folder) or not folder.is_dir():
+                    return self.send_json({"error": "invalid song"}, 404)
+                pf = artifact_dir(folder) / "daw_project.json"
+                if not pf.is_file():
+                    return self.send_json({"exists": False, "project": None})
+                return self.send_json({"exists": True, "project": json.loads(pf.read_text(encoding="utf-8"))})
         if path == "/api/abc":
             query = urllib.parse.parse_qs(parsed.query)
             rel = (query.get("path") or [""])[0]
@@ -635,6 +1467,50 @@ class Handler(BaseHTTPRequestHandler):
                 name = urllib.parse.unquote(parts[3])
                 if len(parts) == 5 and parts[4] == "mp3":
                     return self.export_mp3(name)
+                if len(parts) == 5 and parts[4] == "wav":
+                    return self.export_wav(name)
+                if len(parts) == 5 and parts[4] == "mp4":
+                    return self.export_mp4(name)
+                if len(parts) == 5 and parts[4] == "metadata":
+                    return self.save_metadata(name)
+                if len(parts) == 5 and parts[4] == "tweak":
+                    return self.tweak_song(name)
+                if len(parts) == 5 and parts[4] == "tweak-preview":
+                    return self.tweak_preview(name)
+                if len(parts) == 5 and parts[4] == "restore":
+                    return self.restore_song(name)
+                if len(parts) == 5 and parts[4] == "save-edit":
+                    q = urllib.parse.parse_qs(parsed.query)
+                    mode = (q.get("mode") or ["mirror"])[0]
+                    suffix = (q.get("suffix") or ["edit"])[0]
+                    loudnorm = (q.get("loudnorm") or ["1"])[0] not in ("0", "false", "no")
+                    return self.send_json(save_edited_audio(project_dir(self.cfg), name, self.read_body(), mode, suffix, loudnorm))
+                if len(parts) == 5 and parts[4] == "stems":
+                    body = self.json_body()
+                    return self.send_json(separate_stems(project_dir(self.cfg), name, force=bool(body.get("force"))))
+                if len(parts) == 5 and parts[4] == "project":
+                    proj = project_dir(self.cfg)
+                    folder = proj / "outputs" / name
+                    if not inside(proj / "outputs", folder) or not folder.is_dir():
+                        return self.send_json({"error": "invalid song"}, 400)
+                    pf = artifact_dir(folder) / "daw_project.json"
+                    pf.write_text(json.dumps(self.json_body(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                    return self.send_json({"ok": True})
+                if len(parts) == 5 and parts[4] == "track-audio":
+                    proj = project_dir(self.cfg)
+                    folder = proj / "outputs" / name
+                    if not inside(proj / "outputs", folder) or not folder.is_dir():
+                        return self.send_json({"error": "invalid song"}, 400)
+                    q = urllib.parse.parse_qs(parsed.query)
+                    fname = slug((q.get("name") or ["track"])[0], "track")[:48] + ".wav"
+                    td = artifact_dir(folder) / "daw_tracks"
+                    td.mkdir(parents=True, exist_ok=True)
+                    target = td / fname
+                    data = self.read_body()
+                    if not data:
+                        return self.send_json({"error": "empty audio"}, 400)
+                    target.write_bytes(data)
+                    return self.send_json({"ok": True, "url": "/files/" + urllib.parse.quote(target.relative_to(proj).as_posix(), safe="/")})
                 if len(parts) == 5 and parts[4] == "reveal":
                     target = project_dir(self.cfg) / "outputs" / name
                     if not inside(project_dir(self.cfg) / "outputs", target):
@@ -644,6 +1520,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/config":
                 self.cfg = save_config(self.json_body())
                 return self.send_json(self.cfg)
+            if path == "/api/loras/install":
+                body = self.json_body()
+                return self.send_json(install_hf_lora(project_dir(self.cfg), body.get("repo") or ""))
             if path == "/api/reveal":
                 return self.send_json({"ok": False, "error": "not supported"})
         except ValueError as exc:
@@ -667,6 +1546,17 @@ class Handler(BaseHTTPRequestHandler):
                 if stale.is_file():
                     stale.unlink()
             return self.send_json({"deleted": name})
+        if path.startswith("/api/loras/"):
+            lora_id = urllib.parse.unquote(path.split("/")[3])
+            project = project_dir(self.cfg)
+            target = (project / "models" / "loras" / lora_id).resolve()
+            if not inside(project / "models" / "loras", target) or not target.exists():
+                return self.send_json({"error": "invalid lora"}, 400)
+            if target.is_dir():
+                shutil.rmtree(target)
+            else:
+                target.unlink()
+            return self.send_json({"deleted": lora_id, "loras": list_loras(project)})
         return self.send_json({"error": "not found"}, 404)
 
     # --- response helpers
@@ -703,6 +1593,7 @@ class Handler(BaseHTTPRequestHandler):
             "vae_ok": (project / "models" / "vae" / "config.json").is_file(),
             "ffmpeg": ffmpeg_binary(),
             "ffmpeg_ok": bool(find_ffmpeg()),
+            "demucs_ok": stems_python().is_file(),
             "config": self.cfg,
             "guard": guard_patch_status(project),
             "power": ac_status(),
@@ -717,16 +1608,80 @@ class Handler(BaseHTTPRequestHandler):
             data["version"] = False
         return data
 
+    def tweak_song(self, name: str):
+        project = project_dir(self.cfg)
+        result = render_tweak_mirror(project, name, self.json_body())
+        return self.send_json(result)
+
+    def tweak_preview(self, name: str):
+        project = project_dir(self.cfg)
+        audio_bytes = render_tweak_preview(project, name, self.json_body())
+        return self.send_bytes(audio_bytes, "audio/mpeg", 200, {"Cache-Control": "no-store"})
+
+    def restore_song(self, name: str):
+        project = project_dir(self.cfg)
+        return self.send_json(restore_original_audio(project, name))
+
+    def save_metadata(self, name: str):
+        project = project_dir(self.cfg)
+        folder = project / "outputs" / name
+        if not inside(project / "outputs", folder) or not folder.is_dir():
+            return self.send_json({"error": "invalid song"}, 400)
+        artifact = artifact_dir(folder)
+        meta = save_song_meta(artifact, self.json_body())
+        flac_updated = apply_flac_metadata(artifact, meta)
+        mp3_target = artifact / "audio.mp3"
+        if mp3_target.is_file():
+            ensure_mp3(project, name)
+        wav_target = artifact / "audio.wav"
+        if wav_target.is_file():
+            ensure_wav(project, name)
+        mp4_target = artifact / "audio.mp4"
+        if mp4_target.is_file():
+            ensure_mp4(project, name)
+        return self.send_json({"ok": True, "meta": meta, "flac_updated": flac_updated})
+
     def export_mp3(self, name: str):
         project = project_dir(self.cfg)
         folder = project / "outputs" / name
         if not inside(project / "outputs", folder) or not folder.is_dir():
             return self.send_json({"error": "invalid song"}, 400)
-        target = artifact_dir(folder) / "audio.mp3"
+        artifact = artifact_dir(folder)
+        stem = export_stem(artifact, name)
+        target = artifact / f"{stem}.mp3"
         url = ensure_mp3(project, name)
         if not url:
             return self.send_json({"error": "no audio.flac found, or ffmpeg failed to encode"}, 400)
-        return self.send_json({"mp3": url, "bytes": target.stat().st_size})
+        subprocess.Popen(["open", "-R", str(target)])
+        return self.send_json({"mp3": url, "filename": target.name, "bytes": target.stat().st_size})
+
+    def export_wav(self, name: str):
+        project = project_dir(self.cfg)
+        folder = project / "outputs" / name
+        if not inside(project / "outputs", folder) or not folder.is_dir():
+            return self.send_json({"error": "invalid song"}, 400)
+        artifact = artifact_dir(folder)
+        stem = export_stem(artifact, name)
+        target = artifact / f"{stem}.wav"
+        url = ensure_wav(project, name)
+        if not url:
+            return self.send_json({"error": "no audio.flac found, or ffmpeg failed to encode"}, 400)
+        subprocess.Popen(["open", "-R", str(target)])
+        return self.send_json({"wav": url, "filename": target.name, "bytes": target.stat().st_size})
+
+    def export_mp4(self, name: str):
+        project = project_dir(self.cfg)
+        folder = project / "outputs" / name
+        if not inside(project / "outputs", folder) or not folder.is_dir():
+            return self.send_json({"error": "invalid song"}, 400)
+        artifact = artifact_dir(folder)
+        stem = export_stem(artifact, name)
+        target = artifact / f"{stem}.mp4"
+        url = ensure_mp4(project, name)
+        if not url:
+            return self.send_json({"error": "no audio.flac found, or ffmpeg failed to encode"}, 400)
+        subprocess.Popen(["open", "-R", str(target)])
+        return self.send_json({"mp4": url, "filename": target.name, "bytes": target.stat().st_size})
 
     def serve_file(self, project: Path, rel: str):
         rel = urllib.parse.unquote(rel)
@@ -760,7 +1715,10 @@ class Handler(BaseHTTPRequestHandler):
                 chunk = fh.read(min(1 << 20, remaining))
                 if not chunk:
                     break
-                self.wfile.write(chunk)
+                try:
+                    self.wfile.write(chunk)
+                except (BrokenPipeError, ConnectionResetError):
+                    return
                 remaining -= len(chunk)
 
 

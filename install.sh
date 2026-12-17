@@ -138,8 +138,9 @@ for repo, rev in pairs:
 PYEOF
   mkdir -p models/transcription
   # find instead of globs: under set -euo pipefail a glob without matches aborts the installer
-  SHEETSAGE="$(find "$HOME/.cache/huggingface/hub/models--m-a-p--SheetSage2/snapshots" -maxdepth 1 -mindepth 1 -type d 2>/dev/null | head -1)"
-  MERT="$(find "$HOME/.cache/huggingface/hub/models--m-a-p--MERT-v2-FullSong/snapshots" -maxdepth 1 -mindepth 1 -type d 2>/dev/null | head -1)"
+  HF_CACHE_BASE="${HF_HOME:-$HOME/.cache/huggingface}"
+  SHEETSAGE="$(find "$HF_CACHE_BASE/hub/models--m-a-p--SheetSage2/snapshots" -maxdepth 1 -mindepth 1 -type d 2>/dev/null | head -1)"
+  MERT="$(find "$HF_CACHE_BASE/hub/models--m-a-p--MERT-v2-FullSong/snapshots" -maxdepth 1 -mindepth 1 -type d 2>/dev/null | head -1)"
   [ -n "$SHEETSAGE" ] && ln -sfn "$SHEETSAGE" models/transcription/sheetsage2
   [ -n "$MERT" ] && ln -sfn "$MERT" models/transcription/mert2-fullsong
   ok "transcription ready (the studio reads models/transcription/)"

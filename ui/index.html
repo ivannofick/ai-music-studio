@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>YuE2 Studio</title>
+<title>AI Music Studio</title>
 <style>
   :root{
     --bg:#0a0a0c; --panel:#101014; --panel2:#15151a; --line:#232329;
@@ -22,10 +22,10 @@
     font-size:11px;letter-spacing:.14em;text-transform:uppercase}
   .brand i{width:7px;height:7px;border-radius:50%;background:var(--accent);display:block}
   .nav{display:flex;flex-direction:column;gap:2px}
-  .nav button{all:unset;cursor:pointer;padding:8px 10px;border-radius:7px;color:var(--muted);
+  .nav a{all:unset;cursor:pointer;padding:8px 10px;border-radius:7px;color:var(--muted);
     font-size:13px;display:flex;gap:9px;align-items:center}
-  .nav button:hover{background:var(--panel2);color:var(--text)}
-  .nav button.on{background:var(--panel2);color:var(--text);box-shadow:inset 2px 0 0 var(--accent)}
+  .nav a:hover{background:var(--panel2);color:var(--text)}
+  .nav a.on{background:var(--panel2);color:var(--text);box-shadow:inset 2px 0 0 var(--accent)}
   .nav svg{width:14px;height:14px;flex:0 0 14px;opacity:.8}
   .side .foot{margin-top:auto;padding:8px;color:var(--dim);font-size:11px;line-height:1.6}
   .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--dim);margin-right:5px}
@@ -54,9 +54,144 @@
   button.ghost{all:unset;cursor:pointer;border:1px solid var(--line);color:var(--muted);padding:8px 12px;
     border-radius:8px;font-size:12px}
   button.ghost:hover{color:var(--text);border-color:#33333c}
-  button.mini{all:unset;cursor:pointer;color:var(--dim);font-size:11px;padding:3px 7px;border-radius:6px;
-    border:1px solid var(--line)}
-  button.mini:hover{color:var(--text)}
+  button.mini{all:unset;cursor:pointer;color:var(--muted);font-size:11px;padding:4px 8px;border-radius:7px;
+    border:1px solid var(--line);background:var(--panel2);white-space:nowrap;flex-shrink:0;
+    transition:border-color .15s,color .15s,background .15s}
+  button.mini:hover{color:var(--text);border-color:#3a3a45}
+  /* info tooltip */
+  .tip{position:relative;display:inline-flex;align-items:center;justify-content:center;
+    width:15px;height:15px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);
+    color:var(--muted);font-size:10px;font-weight:700;cursor:help;margin-left:5px;vertical-align:middle;
+    transition:border-color .15s,color .15s}
+  .tip:hover,.tip:focus{border-color:var(--accent);color:var(--accent);outline:none}
+  .tip::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);left:0;
+    width:240px;padding:8px 10px;border-radius:8px;background:#18181f;border:1px solid #33333c;
+    color:var(--text);font-size:11px;font-weight:400;line-height:1.45;letter-spacing:0;
+    white-space:normal;text-transform:none;box-shadow:0 8px 24px rgba(0,0,0,.55);
+    opacity:0;pointer-events:none;transform:translateY(4px);transition:opacity .15s,transform .15s;z-index:50}
+  .tip.r::after{left:auto;right:0}
+  .tip:hover::after,.tip:focus::after{opacity:1;transform:translateY(0)}
+  /* DAW audio editor */
+  .daw-shell{display:flex;flex-direction:column;gap:12px}
+  .daw-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--panel);
+    border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+  .daw-bar select{width:auto;max-width:300px;padding:6px 10px;font-size:12px}
+  .daw-sep{width:1px;height:22px;background:var(--line);margin:0 2px}
+  .daw-btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;padding:6px 10px;
+    border-radius:7px;font-size:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text);
+    transition:border-color .15s,background .15s}
+  .daw-btn:hover{border-color:#3a3a46;background:#1b1b22}
+  .daw-btn.on{border-color:var(--accent);color:var(--accent);background:rgba(216,161,92,.14)}
+  .daw-btn.play{background:var(--accent);color:#1a1208;border-color:var(--accent);font-weight:600}
+  .daw-btn.play:hover{filter:brightness(1.08)}
+  .daw-btn[disabled]{opacity:.4;cursor:default;pointer-events:none}
+  .daw-time{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;font-weight:600;
+    color:var(--accent);background:#0b0b0e;border:1px solid var(--line);border-radius:7px;padding:5px 10px;min-width:138px;text-align:center}
+  .daw-vu{width:96px;height:14px;background:#0b0b0e;border:1px solid var(--line);border-radius:5px;overflow:hidden;position:relative}
+  .daw-vu-fill{height:100%;width:0%;background:linear-gradient(90deg,#7fc8a0 0%,#d8a15c 72%,#e07b6a 95%);transition:width 40ms linear}
+  .daw-spec{width:132px;height:26px;background:#0b0b0e;border:1px solid var(--line);border-radius:6px;display:block}
+  .daw-lufs{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--muted);
+    background:#0b0b0e;border:1px solid var(--line);border-radius:6px;padding:4px 8px;min-width:118px;text-align:center}
+  .daw-btn.rec{border-color:#5a2520;color:#e07b6a}
+  .daw-btn.rec.on{background:#e07b6a;color:#1a0a08;border-color:#e07b6a;font-weight:700;animation:recPulse 1s infinite}
+  @keyframes recPulse{0%,100%{opacity:1}50%{opacity:.65}}
+  .daw-timeline.drop-hot{border-color:var(--accent);box-shadow:0 0 0 2px rgba(216,161,92,.25)}
+  .daw-timeline{display:grid;grid-template-columns:220px 1fr;background:var(--panel);border:1px solid var(--line);
+    border-radius:10px;overflow:hidden;min-height:240px}
+  .daw-headers{border-right:1px solid var(--line);background:#0e0e12;display:flex;flex-direction:column}
+  .daw-ruler-head{height:28px;border-bottom:1px solid var(--line);padding:0 10px;display:flex;align-items:center;
+    justify-content:space-between;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim)}
+  .daw-tr-head{height:92px;border-bottom:1px solid var(--line);padding:8px 10px;display:flex;flex-direction:column;justify-content:space-between}
+  .daw-tr-head.sel{background:rgba(216,161,92,.06);box-shadow:inset 2px 0 0 var(--accent)}
+  .daw-tr-top{display:flex;align-items:center;gap:6px;justify-content:space-between}
+  .daw-tr-name{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}
+  .daw-ms{display:flex;gap:4px}
+  .daw-ms button{all:unset;cursor:pointer;font-size:10px;font-weight:700;width:20px;height:18px;border-radius:4px;
+    text-align:center;border:1px solid var(--line);color:var(--muted);background:var(--panel2)}
+  .daw-ms button.m-on{background:#e07b6a;color:#1a0c0a;border-color:#e07b6a}
+  .daw-ms button.s-on{background:#d8a15c;color:#1a1208;border-color:#d8a15c}
+  .daw-tr-knobs{display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:10px;color:var(--muted)}
+  .daw-tr-knobs input{padding:0;height:14px}
+  .daw-canvas-scroll{overflow-x:auto;overflow-y:hidden;position:relative;background:#0a0a0d}
+  .daw-canvas{display:block;cursor:crosshair}
+  .daw-fx-grid{display:grid;grid-template-columns:1.35fr 1fr;gap:14px;align-items:start}
+  @media(max-width:960px){.daw-fx-grid{grid-template-columns:1fr}.daw-timeline{grid-template-columns:170px 1fr}}
+  .daw-clip-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:11px;color:var(--muted);
+    background:#0c0c10;border:1px solid var(--line);border-radius:8px;padding:7px 11px}
+  .daw-clip-bar input[type=range]{width:82px;padding:0;height:14px;vertical-align:middle}
+  button.mini.accent{color:var(--accent);border-color:rgba(216,161,92,.35);background:rgba(216,161,92,.08)}
+  button.mini.accent:hover{background:rgba(216,161,92,.16);border-color:var(--accent)}
+  button.mini.danger{color:#ff8a80;border-color:#7a2e28;background:rgba(217,83,79,.15)}
+  /* library toolbar & cards */
+  .lib-bar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+  .pills{display:flex;gap:6px;flex-wrap:wrap}
+  .pill{all:unset;cursor:pointer;font-size:11px;color:var(--muted);padding:5px 11px;border-radius:20px;
+    border:1px solid var(--line);background:var(--panel)}
+  .pill:hover{color:var(--text);border-color:#353540}
+  .pill.on{background:var(--accent);color:#1a1208;border-color:var(--accent);font-weight:600}
+  .lib-search{width:240px;max-width:100%;padding:6px 11px;font-size:12px;border-radius:20px}
+  .songs{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+  .song{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:15px;
+    display:flex;flex-direction:column;gap:10px;transition:border-color .15s}
+  .song:hover{border-color:#32323c}
+  .song-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+  .song-title{margin:0;font-size:13.5px;font-weight:600;line-height:1.35;cursor:pointer;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+  .song-title:hover{color:var(--accent)}
+  .song-artist{font-size:11px;color:var(--accent);margin-top:2px}
+  .kind{font-size:10px;text-transform:uppercase;letter-spacing:.06em;padding:2px 7px;border-radius:6px;
+    background:var(--panel2);border:1px solid var(--line);color:var(--muted);flex-shrink:0}
+  .kind.cover{color:#8ec5fc;border-color:rgba(142,197,252,.25)}
+  .kind.transcription{color:#b6a6ff;border-color:rgba(182,166,255,.25)}
+  .song .style{color:var(--dim);font-size:11.5px;line-height:1.45;margin:0;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:33px}
+  .song .tags{display:flex;gap:5px;flex-wrap:wrap;margin:0}
+  .tag{font-size:10px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:2px 8px;
+    background:var(--panel2)}
+  .tag.bad{color:var(--bad);border-color:#4a2622;background:rgba(224,123,106,.08)}
+  .song audio{width:100%;height:34px;border-radius:8px}
+  .song-foot{display:flex;align-items:center;gap:5px;margin-top:auto;
+    padding-top:9px;border-top:1px solid #1b1b21}
+  .song-foot .spacer{flex:1}
+  /* detail modal */
+  .modal-bg{position:fixed;inset:0;background:rgba(5,5,8,.76);backdrop-filter:blur(6px);
+    display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
+  .modal-bg.hide{display:none}
+  .modal{width:min(760px,100%);max-height:88vh;overflow:auto;background:var(--panel);
+    border:1px solid #2d2d36;border-radius:14px;padding:20px 22px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+  .modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
+    padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:16px}
+  .modal-head h2{margin:0;font-size:15px;font-weight:600}
+  .modal-sub{font-size:11px;color:var(--dim);margin-top:3px;font-family:ui-monospace,Menlo,monospace}
+  .meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .meta-grid .full{grid-column:1 / -1}
+  .sec-title{display:flex;align-items:center;justify-content:space-between;margin:16px 0 6px;
+    font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+  .box-pre{background:#0c0c0f;border:1px solid var(--line);border-radius:8px;padding:11px 12px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;line-height:1.6;
+    white-space:pre-wrap;color:#c9c9d2;max-height:220px;overflow:auto}
+  .info-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+  .info-cell{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .info-cell span{display:block;font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.05em}
+  .info-cell strong{display:block;font-size:12px;font-weight:600;margin-top:2px;color:var(--text);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chord-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .chord-chip{all:unset;cursor:pointer;font-size:11px;color:var(--muted);padding:3px 9px;border-radius:14px;
+    border:1px solid var(--line);background:var(--panel2)}
+  .chord-chip:hover{color:var(--accent);border-color:var(--accent)}
+  .chord-sec{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid #18181f;font-size:12px}
+  .chord-sec:last-child{border-bottom:none}
+  .chord-sec .sec-name{min-width:86px;color:var(--accent);font-weight:600;text-transform:uppercase;font-size:10px;letter-spacing:.06em}
+  .chord-sec .sec-prog{color:var(--text);font-family:ui-monospace,Menlo,monospace;font-size:11.5px;line-height:1.5}
+  .reuse-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;margin-bottom:14px;
+    background:var(--panel2);border:1px solid var(--line);border-radius:10px}
+  .reuse-bar span{font-size:11px;color:var(--muted);margin-right:auto}
+  .cs-block{margin-bottom:12px}
+  .cs-block:last-child{margin-bottom:0}
+  .cs-tag{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600;margin-bottom:5px}
+  .cs-pair{margin-bottom:8px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.35}
+  .cs-chords{color:var(--accent);font-weight:700;white-space:pre}
+  .cs-lyric{color:var(--text);white-space:pre-wrap}
   .status{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:13px}
   .phase{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-bottom:8px}
   .bar{height:4px;background:#1d1d23;border-radius:3px;overflow:hidden}
@@ -67,22 +202,23 @@
     font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
   .player{width:100%;margin-top:12px}
   .empty{color:var(--dim);font-size:12px;padding:14px 0}
-  /* library */
-  .songs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
-  .song{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:14px}
-  .song h3{margin:0 0 4px;font-size:13px;font-weight:600}
-  .song .style{color:var(--dim);font-size:11px;margin-bottom:8px;
-    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .song .tags{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
-  .tag{font-size:10px;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:2px 8px}
-  .tag.bad{color:var(--bad);border-color:#3a2320}
   .drop{border:1px dashed #2c2c34;border-radius:10px;padding:20px;text-align:center;color:var(--dim);
     font-size:12px;cursor:pointer}
   .drop.hot{border-color:var(--accent);color:var(--text)}
   .abc{font-family:ui-monospace,Menlo,monospace;font-size:11px;white-space:pre-wrap;color:#9a9aa4;
     max-height:200px;overflow:auto;background:#0c0c0f;border:1px solid var(--line);border-radius:8px;padding:10px}
-  .kv{display:grid;grid-template-columns:170px 1fr;gap:6px 12px;font-size:12px}
+  .kv{display:grid;grid-template-columns:140px 1fr;gap:8px 12px;font-size:12px;align-items:center}
   .kv div:nth-child(odd){color:var(--dim)}
+  .kv div:nth-child(even){word-break:break-all;color:var(--text)}
+  .set-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;align-items:start}
+  @media(max-width:960px){.set-grid{grid-template-columns:1fr}}
+  .set-pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+  .set-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:8px;
+    background:var(--panel2);border:1px solid var(--line);font-size:11.5px;color:var(--text)}
+  .lora-item{padding:10px 12px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;
+    display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .lora-badge{font-size:10px;padding:2px 7px;border-radius:99px;background:rgba(216,161,92,.14);
+    color:var(--accent);border:1px solid rgba(216,161,92,.3);font-weight:600}
   .hide{display:none}
   audio{outline:none}
 </style>
@@ -90,12 +226,13 @@
 <body>
 <div class="app">
   <aside class="side">
-    <div class="brand"><i></i>YuE2 Studio</div>
+    <div class="brand"><i></i>AI Music Studio</div>
     <nav class="nav" id="nav">
-      <button data-view="create" class="on">Create</button>
-      <button data-view="cover">Cover</button>
-      <button data-view="library">Library</button>
-      <button data-view="settings">Settings</button>
+      <a href="/create" data-view="create" class="on">Create</a>
+      <a href="/cover" data-view="cover">Cover</a>
+      <a href="/library" data-view="library">Library</a>
+      <a href="/editor" data-view="editor">Editor</a>
+      <a href="/settings" data-view="settings">Settings</a>
     </nav>
     <div class="foot" id="health">…</div>
   </aside>
@@ -107,8 +244,36 @@
       <div class="grid">
         <div class="card">
           <h2>Brief</h2>
+          <div class="row" style="grid-template-columns:1fr 1.2fr 0.8fr;margin-bottom:8px">
+            <div>
+              <label style="margin-top:0">AI Engine<span class="tip" tabindex="0" data-tip="Pilih engine AI musik lokal. Saat ini aktif YuE2 (MLX Apple Silicon); arsitektur siap untuk engine tambahan berikutnya.">?</span></label>
+              <select id="engineSelect">
+                <option value="yue2">YuE2 · MLX Local (Active)</option>
+              </select>
+            </div>
+            <div>
+              <label style="margin-top:0">LoRA Model / Style Adapter<span class="tip" tabindex="0" data-tip="Pilih LoRA fine-tuned (misal Hipdut Koplo) untuk mengubah gaya musik &amp; vokal. Tambah LoRA baru lewat menu Settings.">?</span></label>
+              <select id="loraSelect"><option value="">None (Base YuE2)</option></select>
+            </div>
+            <div>
+              <label style="margin-top:0">LoRA Scale <strong id="loraScaleVal">1.00</strong><span class="tip r" tabindex="0" data-tip="Kekuatan pengaruh LoRA (0.0 = mati, 1.0 = normal, 1.2–1.5 = lebih kental).">?</span></label>
+              <input id="loraScale" type="range" min="0" max="1.5" step="0.05" value="1">
+            </div>
+          </div>
           <label>Style (prompt)</label>
           <textarea id="style" rows="2">Indie rock, English male lead vocal, jangly electric guitars, live bass and drums, Hammond organ, mid tempo 92 BPM, big anthemic chorus</textarea>
+          <div style="margin-top:10px">
+            <button type="button" class="mini" id="toggleCreateMeta">+ Metadata (optional)</button>
+            <div id="createMetaBox" class="meta-grid hide" style="margin-top:10px;padding:12px;background:var(--panel2);border:1px solid var(--line);border-radius:9px">
+              <div class="full"><label style="margin-top:0">Title</label><input id="cInTitle" placeholder="Judul lagu"></div>
+              <div><label style="margin-top:0">Artist</label><input id="cInArtist" placeholder="Nama artist / penyanyi"></div>
+              <div><label style="margin-top:0">Lyricist (Penulis Lirik)</label><input id="cInLyricist" placeholder="Nama penulis lirik"></div>
+              <div><label style="margin-top:0">Composer (Pencipta)</label><input id="cInComposer" placeholder="Nama pencipta / arranger"></div>
+              <div><label style="margin-top:0">Album</label><input id="cInAlbum" placeholder="Nama album"></div>
+              <div><label style="margin-top:0">Genre</label><input id="cInGenre" placeholder="Pop, Rock, Koplo…"></div>
+              <div><label style="margin-top:0">Year</label><input id="cInYear" placeholder="2026"></div>
+            </div>
+          </div>
           <label>Lyrics</label>
           <textarea id="lyrics">[Verse 1]
 The radio next door went quiet
@@ -154,6 +319,8 @@ come back to my street, come back to my voice</textarea>
               <audio class="player" id="player" controls preload="none"></audio>
               <div class="btns">
                 <button class="ghost" id="mp3">Export MP3</button>
+                <button class="ghost" id="wav">Export WAV</button>
+                <button class="ghost" id="mp4">Export MP4</button>
                 <button class="ghost" id="findr">Reveal in Finder</button>
                 <button class="ghost" id="showabc">Score</button>
               </div>
@@ -213,6 +380,8 @@ come back to my street, come back to my voice</textarea>
               <audio class="player" id="cPlayer" controls preload="none"></audio>
               <div class="btns">
                 <button class="ghost" id="cMp3">Export MP3</button>
+                <button class="ghost" id="cWav">Export WAV</button>
+                <button class="ghost" id="cMp4">Export MP4</button>
                 <button class="ghost" id="cFindr">Reveal in Finder</button>
                 <button class="ghost" id="cAbc">Score</button>
               </div>
@@ -227,24 +396,311 @@ come back to my street, come back to my voice</textarea>
     <section id="view-library" class="hide">
       <h1>Library</h1>
       <div class="sub" id="libSub">—</div>
+      <div class="lib-bar">
+        <div class="pills" id="libFilter">
+          <button class="pill on" data-kind="all">All</button>
+          <button class="pill" data-kind="song">Songs</button>
+          <button class="pill" data-kind="cover">Covers</button>
+          <button class="pill" data-kind="transcription">Transcriptions</button>
+        </div>
+        <input class="lib-search" id="libSearch" placeholder="Search title, style, lyrics…">
+      </div>
       <div class="songs" id="songs"></div>
+    </section>
+
+    <!-- DETAIL MODAL -->
+    <div class="modal-bg hide" id="detailModal">
+      <div class="modal" role="dialog" aria-modal="true">
+        <div class="modal-head">
+          <div>
+            <h2 id="dmTitle">—</h2>
+            <div class="modal-sub" id="dmId">—</div>
+          </div>
+          <button class="mini" id="dmClose">Close</button>
+        </div>
+        <div id="dmReuseBar" class="reuse-bar hide">
+          <span>Reuse prompt &amp; lirik ini ke:</span>
+          <button class="mini accent" id="dmReuseCreate">Create Baru</button>
+          <button class="mini" id="dmReuseCover">Cover</button>
+        </div>
+        <div id="dmAudioWrap" class="hide" style="margin-bottom:14px">
+          <audio id="dmPlayer" controls preload="none" style="width:100%"></audio>
+        </div>
+        <div id="dmMetaSection" class="hide">
+          <div class="sec-title" style="margin-top:0"><span>Metadata &amp; Export</span></div>
+          <div class="meta-grid">
+            <div class="full"><label style="margin-top:0">Title</label><input id="dmInTitle" placeholder="Judul lagu"></div>
+            <div><label style="margin-top:0">Artist</label><input id="dmInArtist" placeholder="Nama artist / penyanyi"></div>
+            <div><label style="margin-top:0">Lyricist (Penulis Lirik)</label><input id="dmInLyricist" placeholder="Nama penulis lirik"></div>
+            <div><label style="margin-top:0">Composer (Pencipta)</label><input id="dmInComposer" placeholder="Nama pencipta / arranger"></div>
+            <div><label style="margin-top:0">Album</label><input id="dmInAlbum" placeholder="Nama album"></div>
+            <div><label style="margin-top:0">Genre</label><input id="dmInGenre" placeholder="Pop, Rock, Koplo…"></div>
+            <div><label style="margin-top:0">Year</label><input id="dmInYear" placeholder="2026"></div>
+          </div>
+          <div class="btns" style="margin-top:10px">
+            <button class="primary" id="dmSaveMeta">Save Tag</button>
+            <button class="ghost" id="dmMp3">Export MP3</button>
+            <button class="ghost" id="dmWav">Export WAV</button>
+            <button class="ghost" id="dmMp4">Export MP4</button>
+            <button class="ghost" id="dmFinder">Reveal in Finder</button>
+          </div>
+        </div>
+        <div id="dmTweakSection" class="hide" style="margin-top:16px">
+          <div class="sec-title" style="margin-top:0">
+            <span>Audio Tweak / Mastering</span>
+          </div>
+          <div class="meta-grid">
+            <div>
+              <label style="margin-top:0">Mode Output<span class="tip" tabindex="0" data-tip="Copy sebagai Mirror membuat folder baru (file asli tetap aman). Edit File Langsung menimpa lagu ini dengan backup otomatis ke audio.original.flac.">?</span></label>
+              <select id="twMode">
+                <option value="mirror">Copy sebagai Mirror (folder baru)</option>
+                <option value="overwrite">Edit File Langsung (overwrite lagu ini)</option>
+              </select>
+            </div>
+            <div>
+              <label style="margin-top:0">Preset<span class="tip r" tabindex="0" data-tip="Pengaturan cepat siap pakai. Pilih Anti-Fingerprint atau Strong Anti-FP kalau lagu kena penolakan/deteksi kemiripan di SoundOn.">?</span></label>
+              <select id="twPreset">
+                <option value="flat">Original / Existing (Netral · 0)</option>
+                <option value="folk_up">Anti-Fingerprint (+1 semitone · Warm Folk)</option>
+                <option value="decoupled">Strong Anti-FP (-1.5 semitone · Tempo 1.10x)</option>
+                <option value="folk_down">Warm &amp; Calm (-1 semitone)</option>
+                <option value="subtle">Subtle Shift (+0.5 semitone · Tempo 1.03x)</option>
+                <option value="master">Mastering Only (No Pitch/Tempo Shift)</option>
+                <option value="custom">Custom / Saved</option>
+              </select>
+            </div>
+            <div><label style="margin-top:0">Pitch (semitones) <strong id="twPitchVal">+1.00</strong><span class="tip" tabindex="0" data-tip="Menggeser tinggi-rendah nada (ibarat geser capo gitar). Positif (+) lebih tinggi/cerah, negatif (-) lebih rendah/hangat. Efektif memutus audio fingerprint.">?</span></label><input id="twPitch" type="range" min="-4" max="4" step="0.25" value="1"></div>
+            <div><label style="margin-top:0">Extra Tempo <strong id="twTempoVal">1.00x</strong><span class="tip r" tabindex="0" data-tip="Mengatur kecepatan lagu tanpa mengubah nada. Mengubah tempo berlawanan arah dengan Pitch (misal Pitch turun, Tempo naik) paling ampuh lolos fingerprint.">?</span></label><input id="twTempo" type="range" min="0.85" max="1.15" step="0.01" value="1"></div>
+            <div><label style="margin-top:0">EQ Low 120Hz <strong id="twLowVal">+1.2 dB</strong><span class="tip" tabindex="0" data-tip="Mengatur bass &amp; kehangatan suara (gitar akustik/kick). Naikkan (+1 s/d +2 dB) agar lebih hangat, turunkan jika terlalu mendem.">?</span></label><input id="twLow" type="range" min="-6" max="6" step="0.2" value="1.2"></div>
+            <div><label style="margin-top:0">EQ Mid 3.2kHz <strong id="twMidVal">-1.0 dB</strong><span class="tip r" tabindex="0" data-tip="Mengatur ketajaman vokal &amp; frekuensi tengah. Turunkan sedikit (-1 dB) untuk mengurangi suara cempreng atau artefak khas AI.">?</span></label><input id="twMid" type="range" min="-6" max="6" step="0.2" value="-1.0"></div>
+            <div><label style="margin-top:0">EQ High 10kHz <strong id="twHighVal">+1.0 dB</strong><span class="tip" tabindex="0" data-tip="Mengatur kejernihan &amp; detail frekuensi atas ('air'). Naikkan tipis (+1 dB) agar terdengar lebih jernih dan modern.">?</span></label><input id="twHigh" type="range" min="-6" max="6" step="0.2" value="1.0"></div>
+            <div><label style="margin-top:0">Stereo Width <strong id="twStereoVal">1.08x</strong><span class="tip r" tabindex="0" data-tip="Mengatur kelebaran suara kiri-kanan. 1.00x = normal, 1.08x–1.15x = terasa lebih luas dan lega saat didengar di headphone.">?</span></label><input id="twStereo" type="range" min="0.8" max="1.4" step="0.02" value="1.08"></div>
+            <div id="twSuffixWrap"><label style="margin-top:0">Mirror Suffix<span class="tip" tabindex="0" data-tip="Akhiran nama folder baru saat mode Mirror dipilih (contoh: pertemuan-mirror).">?</span></label><input id="twSuffix" value="mirror" placeholder="mirror"></div>
+            <div style="display:flex;align-items:flex-end;padding-bottom:6px">
+              <label style="margin:0;display:flex;align-items:center;gap:8px;cursor:pointer">
+                <input id="twLoudnorm" type="checkbox" checked style="width:auto;margin:0">
+                <span>Loudnorm (-14 LUFS · 48kHz)<span class="tip r" tabindex="0" data-tip="Menyamakan volume ke standar streaming Spotify, TikTok, dan SoundOn (-14 LUFS, 48 kHz) agar tidak terlalu pelan atau pecah.">?</span></span>
+              </label>
+            </div>
+          </div>
+          <div class="btns" style="margin-top:10px;align-items:center">
+            <button class="ghost" id="dmPreviewTweak">Preview 25s</button>
+            <button class="primary" id="dmRenderMirror">Render Mirror (FLAC + WAV + MP3)</button>
+            <span id="twStatus" style="font-size:12px;color:var(--muted,#9a9aa6)"></span>
+          </div>
+          <div id="twPreviewWrap" class="hide" style="margin-top:10px">
+            <div style="font-size:11px;color:var(--muted,#9a9aa6);margin-bottom:4px" id="twPreviewLabel">Preview hasil tweak</div>
+            <audio id="twPreviewPlayer" controls style="width:100%"></audio>
+          </div>
+        </div>
+        <div class="info-grid" id="dmInfo"></div>
+        <div id="dmChordsWrap" class="hide">
+          <div class="sec-title"><span>Chords &amp; Key</span><button class="mini" id="dmCopyChords">Copy</button></div>
+          <div class="box-pre" id="dmChords" style="font-family:inherit;padding:8px 12px"></div>
+        </div>
+        <div id="dmStyleWrap" class="hide">
+          <div class="sec-title"><span>Style Prompt</span><button class="mini" id="dmCopyStyle">Copy</button></div>
+          <div class="box-pre" id="dmStyle"></div>
+        </div>
+        <div id="dmLyricsWrap" class="hide">
+          <div class="sec-title"><span>Lyrics</span><button class="mini" id="dmCopyLyrics">Copy</button></div>
+          <div class="box-pre" id="dmLyrics"></div>
+        </div>
+        <div id="dmAbcWrap" class="hide">
+          <div class="sec-title"><span>ABC Score</span><button class="mini" id="dmLoadAbc">View Score</button></div>
+          <div class="box-pre hide" id="dmAbc"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EDITOR (DAW STUDIO) -->
+    <section id="view-editor" class="hide">
+      <h1>Audio &amp; Music Editor</h1>
+      <div class="sub">multi-track timeline · split, cut, trim, duplicate, drag clip · live real-time EQ, compressor, reverb &amp; pitch · WYSIWYG mixdown</div>
+
+      <div class="daw-shell">
+        <!-- TRANSPORT & SONG BAR -->
+        <div class="daw-bar">
+          <select id="edSongSelect"><option value="">— Pilih lagu dari Library —</option></select>
+          <span class="daw-sep"></span>
+          <button class="daw-btn" id="dawToStart" title="Ke Awal (Home)">⏮</button>
+          <button class="daw-btn play" id="dawPlay" title="Play / Pause (Space)">▶ Play</button>
+          <button class="daw-btn" id="dawStop" title="Stop">⏹</button>
+          <button class="daw-btn rec" id="dawRec" title="Rekam vokal/instrumen dari Mic sambil lagu diputar">● Rec</button>
+          <button class="daw-btn" id="dawLoop" title="Loop area terpilih">🔁 Loop</button>
+          <div class="daw-time" id="dawTime">00:00.0 / 00:00.0</div>
+          <canvas class="daw-spec" id="dawSpec" width="132" height="26" title="Live Frequency Spectrum"></canvas>
+          <div class="daw-vu" title="Live Output Level (VU Meter)"><div class="daw-vu-fill" id="dawVu"></div></div>
+          <div class="daw-lufs" id="dawLufs" title="Real-time Short-Term Loudness (Target SoundOn/Spotify: -14 LUFS)">-∞ LUFS</div>
+          <span style="flex:1"></span>
+          <button class="daw-btn" id="dawSaveProj" title="Simpan sesi edit multi-track (daw_project.json)">💾 Save Proj</button>
+          <button class="daw-btn" id="dawUndo" title="Undo (Cmd+Z)" disabled>↶ Undo</button>
+          <button class="daw-btn" id="dawRedo" title="Redo (Cmd+Shift+Z)" disabled>↷ Redo</button>
+        </div>
+
+        <div id="edEmpty" class="card" style="text-align:center;padding:34px;color:var(--muted)">
+          Pilih lagu di dropdown atas (atau klik <strong>Editor</strong> pada lagu di Library) untuk membuka DAW Timeline.
+        </div>
+
+        <div id="edWorkspace" class="hide" style="display:flex;flex-direction:column;gap:12px">
+          <!-- EDITING TOOLBAR -->
+          <div class="daw-bar">
+            <button class="daw-btn on" id="dawSnap" title="Magnetic Snap ke grid & ujung clip">🧲 Snap</button>
+            <button class="daw-btn" id="dawAutoBtn" title="Mode Volume Automation: klik garis hijau di track untuk atur naik-turun volume">📈 Automation</button>
+            <button class="daw-btn on" id="dawMarkBtn" title="Tampilkan penanda Intro/Verse/Chorus &amp; Chord dari score.abc">🏷 Markers</button>
+            <span class="daw-sep"></span>
+            <button class="daw-btn" id="actStems" title="Pecah lagu jadi 4 track terpisah (Vocals, Drums, Bass, Instruments) pakai Demucs lokal">🎛 Split 4 Stems</button>
+            <button class="daw-btn" id="actAddTrack" title="Tambah track audio baru atau Drag &amp; Drop file audio ke timeline">＋ Add Track</button>
+            <input type="file" id="dawFileIn" accept="audio/*" class="hide">
+            <span class="daw-sep"></span>
+            <button class="daw-btn" id="actSplit" title="Potong clip tepat di posisi playhead (S)">✂ Split</button>
+            <button class="daw-btn" id="actDeleteSel" title="Hapus area yang diseleksi (Del/Backspace)">⌫ Cut</button>
+            <button class="daw-btn" id="actTrimSel" title="Simpan hanya area yang diseleksi">⌶ Trim</button>
+            <button class="daw-btn" id="actDupClip" title="Duplikasi clip yang dipilih (D)">⧉ Dup</button>
+            <button class="daw-btn" id="actDelClip" title="Hapus clip yang dipilih">✕ Del</button>
+            <span style="flex:1"></span>
+            <button class="daw-btn" id="dawZoomOut" title="Zoom Out (Cmd + Scroll)">－</button>
+            <span id="dawZoomLabel" style="font-size:11px;color:var(--muted);min-width:44px;text-align:center">100%</span>
+            <button class="daw-btn" id="dawZoomIn" title="Zoom In (Cmd + Scroll)">＋</button>
+            <button class="daw-btn" id="dawZoomFit" title="Fit seluruh lagu">Fit</button>
+          </div>
+
+          <!-- MULTI-TRACK TIMELINE -->
+          <div class="daw-timeline">
+            <div class="daw-headers">
+              <div class="daw-ruler-head"><span>Tracks</span><span id="dawTrackCount">1</span></div>
+              <div id="dawTrackHeaders"></div>
+            </div>
+            <div class="daw-canvas-scroll" id="dawScroll">
+              <canvas id="dawCanvas" class="daw-canvas" width="1200" height="120"></canvas>
+            </div>
+          </div>
+
+          <!-- SELECTED TRACK FX & CLIP INSPECTOR -->
+          <div class="daw-clip-bar" id="dawClipBar">
+            <strong id="dawClipTitle" style="color:var(--text)">Track/Clip: —</strong>
+            <span class="daw-sep" style="height:16px"></span>
+            <span>Fade In <strong id="clipFadeInVal">0.0s</strong> <input id="clipFadeIn" type="range" min="0" max="10" step="0.2" value="0"></span>
+            <span>Fade Out <strong id="clipFadeOutVal">0.0s</strong> <input id="clipFadeOut" type="range" min="0" max="10" step="0.2" value="0"></span>
+            <span>Gain <strong id="clipGainVal">100%</strong> <input id="clipGain" type="range" min="0" max="1.6" step="0.05" value="1"></span>
+            <span class="daw-sep" style="height:16px"></span>
+            <span title="EQ Low khusus track terpilih">Tr Low <strong id="trEqLowVal">0dB</strong> <input id="trEqLow" type="range" min="-8" max="8" step="0.5" value="0"></span>
+            <span title="EQ Mid khusus track terpilih">Tr Mid <strong id="trEqMidVal">0dB</strong> <input id="trEqMid" type="range" min="-8" max="8" step="0.5" value="0"></span>
+            <span title="EQ High khusus track terpilih">Tr High <strong id="trEqHighVal">0dB</strong> <input id="trEqHigh" type="range" min="-8" max="8" step="0.5" value="0"></span>
+            <span title="Reverb khusus track terpilih (cocok untuk track Vocals)">Tr Rev <strong id="trRevVal">0%</strong> <input id="trRev" type="range" min="0" max="45" step="1" value="0"></span>
+            <span style="margin-left:auto" id="dawSelInfo">Drag bar atas = pindah · pinggir = trim · titik sudut = fade · Cmd+Scroll = zoom</span>
+          </div>
+
+          <!-- LIVE MASTER FX + SAVE/EXPORT -->
+          <div class="daw-fx-grid">
+            <div class="card">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+                <h2 style="margin:0">Master FX Rack <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--ok)">· Live Real-Time</span></h2>
+                <button class="daw-btn" id="edFxBypass" title="Matikan/nyalakan semua efek Master FX secara instan untuk bandingin suara">FX: ON</button>
+              </div>
+              <div class="meta-grid">
+                <div class="full">
+                  <label style="margin-top:0">Preset<span class="tip" tabindex="0" data-tip="Default selalu netral sesuai lagu existing. Geser slider saat lagu diputar untuk mendengar perubahan secara langsung (real-time)!">?</span></label>
+                  <select id="edPreset">
+                    <option value="flat">Original / Existing (Netral · 0)</option>
+                    <option value="folk_up">Anti-Fingerprint (+1 semitone · Warm Folk)</option>
+                    <option value="decoupled">Strong Anti-FP (-1.5 semitone · Room Reverb)</option>
+                    <option value="folk_down">Warm &amp; Calm (-1 semitone)</option>
+                    <option value="master">Mastering Only (EQ + Compressor)</option>
+                    <option value="custom">Custom</option>
+                  </select>
+                </div>
+                <div><label style="margin-top:0">Pitch / Speed <strong id="edPitchVal">0.00 st</strong><span class="tip" tabindex="0" data-tip="Geser nada &amp; speed secara halus (varispeed, ibarat geser capo gitar). Berubah real-time saat diputar.">?</span></label><input id="edPitch" type="range" min="-6" max="6" step="0.25" value="0"></div>
+                <div><label style="margin-top:0">Compressor <strong id="edCompVal">0%</strong><span class="tip r" tabindex="0" data-tip="Meratakan dinamika + makeup gain agar suara lebih padat, punchy, dan profesional secara real-time.">?</span></label><input id="edComp" type="range" min="0" max="100" step="5" value="0"></div>
+                <div><label style="margin-top:0">EQ Low (Bass) <strong id="edLowVal">0.0 dB</strong><span class="tip" tabindex="0" data-tip="Low-Shelf 220Hz: atur bass &amp; kehangatan suara (-15 s/d +15 dB). Langsung terdengar real-time saat play.">?</span></label><input id="edLow" type="range" min="-15" max="15" step="0.5" value="0"></div>
+                <div><label style="margin-top:0">EQ Mid (Vocal) <strong id="edMidVal">0.0 dB</strong><span class="tip r" tabindex="0" data-tip="Peaking 2.5kHz: atur kehadiran vokal &amp; gitar (-15 s/d +15 dB). Turunkan untuk kurangi suara cempreng.">?</span></label><input id="edMid" type="range" min="-15" max="15" step="0.5" value="0"></div>
+                <div><label style="margin-top:0">EQ High (Treble) <strong id="edHighVal">0.0 dB</strong><span class="tip" tabindex="0" data-tip="High-Shelf 6kHz: atur kejernihan &amp; detail atas (-15 s/d +15 dB). Langsung terdengar real-time saat play.">?</span></label><input id="edHigh" type="range" min="-15" max="15" step="0.5" value="0"></div>
+                <div><label style="margin-top:0">Room Reverb <strong id="edReverbVal">0%</strong><span class="tip r" tabindex="0" data-tip="Tambahkan gema ruang studio (0%–100%) secara real-time agar tidak terdengar kering.">?</span></label><input id="edReverb" type="range" min="0" max="100" step="1" value="0"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h2>Mixdown, Save &amp; Export</h2>
+              <div class="meta-grid">
+                <div>
+                  <label style="margin-top:0">Mode Simpan<span class="tip" tabindex="0" data-tip="Mirror membuat folder baru (file asli tetap aman). Overwrite menimpa lagu ini dengan backup otomatis ke audio.original.flac.">?</span></label>
+                  <select id="edMode">
+                    <option value="mirror">Copy sebagai Mirror (folder baru)</option>
+                    <option value="overwrite">Edit File Langsung (overwrite lagu ini)</option>
+                  </select>
+                </div>
+                <div id="edSuffixWrap">
+                  <label style="margin-top:0">Mirror Suffix<span class="tip r" tabindex="0" data-tip="Akhiran nama folder baru (contoh: pertemuan-edit).">?</span></label>
+                  <input id="edSuffix" value="edit" placeholder="edit">
+                </div>
+                <div class="full">
+                  <label style="margin:0;display:flex;align-items:center;gap:8px;cursor:pointer">
+                    <input id="edLoudnorm" type="checkbox" checked style="width:auto;margin:0">
+                    <span>Loudnorm (-14 LUFS · 48kHz) saat Save<span class="tip r" tabindex="0" data-tip="Menyamakan volume hasil mixdown ke standar streaming Spotify, TikTok, dan SoundOn (-14 LUFS · 48 kHz).">?</span></span>
+                  </label>
+                </div>
+              </div>
+              <div class="btns" style="margin-top:12px">
+                <button class="primary" id="edRender">Save Mixdown (FLAC + WAV + MP3)</button>
+                <button class="ghost hide" id="edRestore">Restore Original</button>
+              </div>
+              <div id="edStatus" style="font-size:12px;color:var(--muted);margin-top:8px"></div>
+              <div class="btns" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">
+                <button class="ghost" id="edExpWav">Export WAV</button>
+                <button class="ghost" id="edExpMp3">Export MP3</button>
+                <button class="ghost" id="edExpMp4">Export MP4</button>
+                <button class="ghost" id="edExpFinder">Reveal in Finder</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- SETTINGS -->
     <section id="view-settings" class="hide">
       <h1>Settings</h1>
-      <div class="sub">engine paths and limits</div>
-      <div class="card" style="max-width:620px">
-        <h2>Engine</h2>
-        <div class="kv" id="env"></div>
-        <label>mlx-Yue project</label>
-        <input id="sProject">
-        <div class="row" style="grid-template-columns:1fr 1fr">
-          <div><label>vae-core-frames</label><input id="sFrames" type="number"></div>
-          <div><label>default precision</label>
-            <select id="sPrecision"><option value="8bit">8bit</option><option value="bf16">bf16</option></select></div>
+      <div class="sub">engine runtime · memory &amp; precision · HuggingFace LoRA adapters</div>
+
+      <div class="set-pills" id="envPills"></div>
+
+      <div class="set-grid">
+        <div class="card">
+          <h2>Engine &amp; Runtime</h2>
+          <div class="kv" id="env" style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--line)"></div>
+          <label style="margin-top:0">mlx-Yue Project Path<span class="tip" tabindex="0" data-tip="Lokasi folder proyek mlx-Yue lokal yang berisi model, VAE, dan outputs.">?</span></label>
+          <input id="sProject">
+          <div class="meta-grid" style="margin-top:10px">
+            <div>
+              <label style="margin-top:0">VAE Core Frames<span class="tip" tabindex="0" data-tip="Jumlah frame decoding VAE per batch (128 standar &amp; aman untuk RAM 24GB).">?</span></label>
+              <input id="sFrames" type="number">
+            </div>
+            <div>
+              <label style="margin-top:0">Default Precision<span class="tip r" tabindex="0" data-tip="8bit lebih hemat RAM &amp; cepat. bf16 dipakai otomatis saat menggunakan AR LoRA.">?</span></label>
+              <select id="sPrecision"><option value="8bit">8bit (fast)</option><option value="bf16">bf16 (full / LoRA)</option></select>
+            </div>
+            <div>
+              <label style="margin-top:0">Memory Budget (GiB)<span class="tip" tabindex="0" data-tip="Batas RAM aman sebelum memory guard melindungi sistem.">?</span></label>
+              <input id="sMem" type="number" step="1" min="8" max="64">
+            </div>
+            <div style="display:flex;align-items:flex-end">
+              <button class="primary" id="saveCfg" style="width:100%">Save Config</button>
+            </div>
+          </div>
+          <div id="cfgStatus" style="font-size:12px;color:var(--ok);margin-top:8px"></div>
         </div>
-        <div class="btns"><button class="primary" id="saveCfg">Save</button></div>
+
+        <div class="card">
+          <h2>LoRA Adapters (HuggingFace)</h2>
+          <div class="sub" style="margin-bottom:12px">Kelola model LoRA YuE2 di <code>models/loras/</code> — otomatis muncul di halaman Create.</div>
+          <div id="loraList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;font-size:12px;color:var(--muted)">—</div>
+          <label style="margin-top:0">Install LoRA dari URL / Repo HuggingFace<span class="tip r" tabindex="0" data-tip="Paste URL HuggingFace (contoh: https://huggingface.co/utabbatu/hipdut-yue2-lora) — semua file .safetensors di repo tersebut akan otomatis diunduh.">?</span></label>
+          <div style="display:flex;gap:8px">
+            <input id="hfLoraRepo" placeholder="https://huggingface.co/utabbatu/hipdut-yue2-lora">
+            <button class="primary" id="btnInstallLora" style="white-space:nowrap">Download</button>
+          </div>
+          <div id="loraInstallStatus" style="font-size:12px;color:var(--muted);margin-top:8px"></div>
+        </div>
       </div>
     </section>
   </main>
@@ -257,16 +713,44 @@ const api = async (path, opts) => {
   if (!res.ok) throw new Error(data.error || res.statusText);
   return data;
 };
+const triggerDownload = (url, filename) => {
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename || "";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+};
 const fmtTime = (s) => s ? `${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,"0")}` : "—";
 
 /* ---------- navigation ---------- */
+const VALID_VIEWS = ["create", "cover", "library", "editor", "settings"];
+const VIEW_TITLES = {create:"Create", cover:"Cover", library:"Library", editor:"Editor", settings:"Settings"};
+
+function viewFromPath(pathname){
+  const seg = (pathname || "/").replace(/^\/+|\/+$/g, "").toLowerCase();
+  return VALID_VIEWS.includes(seg) ? seg : "create";
+}
+function switchView(view, push = true){
+  if (!VALID_VIEWS.includes(view)) view = "create";
+  document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", a.dataset.view === view));
+  VALID_VIEWS.forEach(v => $("view-" + v).classList.toggle("hide", v !== view));
+  document.title = `${VIEW_TITLES[view]} · AI Music Studio`;
+  if (push && window.location.pathname !== "/" + view){
+    history.pushState({view}, "", "/" + view);
+  }
+  if (view === "library") loadLibrary();
+  if (view === "editor" && window.loadEditor) window.loadEditor();
+  if (view === "settings") loadSettings();
+}
 $("nav").addEventListener("click", (e) => {
-  const btn = e.target.closest("button"); if (!btn) return;
-  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b === btn));
-  ["create","cover","library","settings"].forEach(v =>
-    $("view-" + v).classList.toggle("hide", v !== btn.dataset.view));
-  if (btn.dataset.view === "library") loadLibrary();
-  if (btn.dataset.view === "settings") loadSettings();
+  const link = e.target.closest("a[data-view]");
+  if (!link || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  switchView(link.dataset.view, true);
+});
+window.addEventListener("popstate", () => {
+  switchView(viewFromPath(window.location.pathname), false);
 });
 
 /* ---------- engine state ---------- */
@@ -315,7 +799,18 @@ function watch(jobId, ui){
         ui.findr.onclick = () => api(`/api/library/${encodeURIComponent(job.output_name)}/reveal`, {method:"POST"});
         ui.mp3.onclick = async () => {
           const r = await api(`/api/library/${encodeURIComponent(job.output_name)}/mp3`, {method:"POST"});
-          window.open(r.mp3, "_blank");
+          triggerDownload(r.mp3, r.filename || `${job.output_name}.mp3`);
+        };
+        ui.wav.onclick = async () => {
+          const r = await api(`/api/library/${encodeURIComponent(job.output_name)}/wav`, {method:"POST"});
+          triggerDownload(r.wav, r.filename || `${job.output_name}.wav`);
+        };
+        ui.mp4.onclick = async () => {
+          const old = ui.mp4.textContent; ui.mp4.textContent = "Rendering MP4…";
+          try {
+            const r = await api(`/api/library/${encodeURIComponent(job.output_name)}/mp4`, {method:"POST"});
+            triggerDownload(r.mp4, r.filename || `${job.output_name}.mp4`);
+          } finally { ui.mp4.textContent = old; }
         };
         ui.showabc.onclick = () => showAbc(job.result.abc_url || `/files/outputs/${job.output_name}/score.abc`);
         loadLibrary();
@@ -329,16 +824,31 @@ function watch(jobId, ui){
   };
   tick();
 }
+$("toggleCreateMeta").onclick = () => {
+  const hidden = $("createMetaBox").classList.toggle("hide");
+  $("toggleCreateMeta").textContent = hidden ? "+ Metadata (optional)" : "− Hide Metadata";
+};
 $("go").onclick = async () => {
   try{
+    const meta = {};
+    if ($("cInTitle").value.trim()) meta.title = $("cInTitle").value.trim();
+    if ($("cInArtist").value.trim()) meta.artist = $("cInArtist").value.trim();
+    if ($("cInLyricist").value.trim()) meta.lyricist = $("cInLyricist").value.trim();
+    if ($("cInComposer").value.trim()) meta.composer = $("cInComposer").value.trim();
+    if ($("cInAlbum").value.trim()) meta.album = $("cInAlbum").value.trim();
+    if ($("cInGenre").value.trim()) meta.genre = $("cInGenre").value.trim();
+    if ($("cInYear").value.trim()) meta.year = $("cInYear").value.trim();
     const body = {
       style: $("style").value, lyrics: $("lyrics").value, mode: $("mode").value,
       steps: parseInt($("steps").value, 10), seed: parseInt($("seed").value || "0", 10),
+      lora: $("loraSelect").value || "",
+      lora_scale: parseFloat($("loraScale").value || "1.0"),
+      meta,
     };
     const { job } = await api("/api/generate", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
     watch(job.id, {go:$("go"), cancel:$("cancel"), bar:$("bar"), pct:$("pct"), phase:$("phase"),
                    meta:$("jobmeta"), log:$("log"), result:$("result"), player:$("player"),
-                   mp3:$("mp3"), findr:$("findr"), showabc:$("showabc")});
+                   mp3:$("mp3"), wav:$("wav"), mp4:$("mp4"), findr:$("findr"), showabc:$("showabc")});
   }catch(e){ $("phase").textContent = "error"; $("jobmeta").textContent = e.message; }
 };
 $("cancel").onclick = async () => { if (activeJob) await api(`/api/jobs/${activeJob}/cancel`, {method:"POST"}); };
@@ -398,7 +908,18 @@ $("cGo").onclick = async () => {
       player.load();
       $("cMp3").onclick = async () => {
         const r = await api(`/api/library/${encodeURIComponent(name)}/mp3`, {method:"POST"});
-        window.open(r.mp3, "_blank");
+        triggerDownload(r.mp3, r.filename || `${name}.mp3`);
+      };
+      $("cWav").onclick = async () => {
+        const r = await api(`/api/library/${encodeURIComponent(name)}/wav`, {method:"POST"});
+        triggerDownload(r.wav, r.filename || `${name}.wav`);
+      };
+      $("cMp4").onclick = async () => {
+        const btn = $("cMp4"), old = btn.textContent; btn.textContent = "Rendering MP4…";
+        try {
+          const r = await api(`/api/library/${encodeURIComponent(name)}/mp4`, {method:"POST"});
+          triggerDownload(r.mp4, r.filename || `${name}.mp4`);
+        } finally { btn.textContent = old; }
       };
       $("cFindr").onclick = () => api(`/api/library/${encodeURIComponent(name)}/reveal`, {method:"POST"});
       $("cAbc").onclick = () => showAbc((done.result && done.result.abc_url) || `/files/outputs/${name}/song/score.abc`);
@@ -434,66 +955,558 @@ function watchCover(jobId, done){
 }
 
 /* ---------- library ---------- */
-async function loadLibrary(){
-  const { songs } = await api("/api/library");
-  $("libSub").textContent = songs.length ? `${songs.length} songs in outputs/` : "nothing here yet";
-  window.s_abc = {};
-  songs.forEach(s => { if (s.abc) window.s_abc[s.name] = s.abc; });
-  $("songs").innerHTML = songs.map(s => `
-    <div class="song" data-name="${s.name}">
-      <h3>${s.name}</h3>
-      <div class="style">${(s.style || "—").replace(/[<>]/g,"")}</div>
+let libSongs = [];
+let libKind = "all";
+let libQuery = "";
+
+const escHtml = v => String(v ?? "").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+const fmtBytes = b => b ? (b > 1048576 ? (b/1048576).toFixed(1)+" MB" : Math.round(b/1024)+" KB") : "—";
+
+$("libFilter").querySelectorAll(".pill").forEach(p => p.onclick = () => {
+  $("libFilter").querySelectorAll(".pill").forEach(x => x.classList.remove("on"));
+  p.classList.add("on");
+  libKind = p.dataset.kind;
+  renderLibrary();
+});
+$("libSearch").oninput = e => { libQuery = e.target.value.trim().toLowerCase(); renderLibrary(); };
+
+function openDetail(song){
+  const m = song.meta || {};
+  $("dmTitle").textContent = m.title || song.name;
+  $("dmId").textContent = `${song.kind || "song"} · ${song.name}`;
+  if (song.audio){
+    $("dmAudioWrap").classList.remove("hide");
+    $("dmPlayer").src = song.audio;
+    $("dmMetaSection").classList.remove("hide");
+    $("dmInTitle").value = m.title || "";
+    $("dmInArtist").value = m.artist || "";
+    $("dmInLyricist").value = m.lyricist || "";
+    $("dmInComposer").value = m.composer || "";
+    $("dmInAlbum").value = m.album || "";
+    $("dmInGenre").value = m.genre || "";
+    $("dmInYear").value = m.year || "";
+    const readDmMeta = () => {
+      const out = {};
+      if ($("dmInTitle").value.trim()) out.title = $("dmInTitle").value.trim();
+      if ($("dmInArtist").value.trim()) out.artist = $("dmInArtist").value.trim();
+      if ($("dmInLyricist").value.trim()) out.lyricist = $("dmInLyricist").value.trim();
+      if ($("dmInComposer").value.trim()) out.composer = $("dmInComposer").value.trim();
+      if ($("dmInAlbum").value.trim()) out.album = $("dmInAlbum").value.trim();
+      if ($("dmInGenre").value.trim()) out.genre = $("dmInGenre").value.trim();
+      if ($("dmInYear").value.trim()) out.year = $("dmInYear").value.trim();
+      return out;
+    };
+    const saveDm = async () => {
+      const res = await api(`/api/library/${encodeURIComponent(song.name)}/metadata`, {
+        method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(readDmMeta()),
+      });
+      song.meta = res.meta || {};
+      $("dmTitle").textContent = song.meta.title || song.name;
+      renderLibrary();
+    };
+    $("dmSaveMeta").onclick = async () => {
+      await saveDm();
+      $("dmSaveMeta").textContent = "Saved!";
+      setTimeout(() => { $("dmSaveMeta").textContent = "Save Tag"; }, 1200);
+    };
+    $("dmMp3").onclick = async () => { await saveDm(); const r = await api(`/api/library/${encodeURIComponent(song.name)}/mp3`, {method:"POST"}); triggerDownload(r.mp3, r.filename || `${song.name}.mp3`); };
+    $("dmWav").onclick = async () => { await saveDm(); const r = await api(`/api/library/${encodeURIComponent(song.name)}/wav`, {method:"POST"}); triggerDownload(r.wav, r.filename || `${song.name}.wav`); };
+    $("dmMp4").onclick = async () => {
+      const btn = $("dmMp4"), old = btn.textContent; btn.textContent = "Rendering MP4…";
+      try {
+        await saveDm();
+        const r = await api(`/api/library/${encodeURIComponent(song.name)}/mp4`, {method:"POST"});
+        triggerDownload(r.mp4, r.filename || `${song.name}.mp4`);
+      } finally { btn.textContent = old; }
+    };
+    $("dmFinder").onclick = () => api(`/api/library/${encodeURIComponent(song.name)}/reveal`, {method:"POST"});
+    $("dmTweakSection").classList.remove("hide");
+    const syncTwMode = () => {
+      const isOw = $("twMode").value === "overwrite";
+      $("twSuffixWrap").style.opacity = isOw ? "0.45" : "1";
+      $("twSuffix").disabled = isOw;
+      $("dmRenderMirror").textContent = isOw ? "Apply Tweak (Edit File Langsung)" : "Render Mirror (Copy Folder Baru)";
+      $("twStatus").textContent = isOw
+        ? "File audio.flac lagu ini akan langsung di-update (backup otomatis ke audio.original.flac)."
+        : "Original audio.flac tidak akan diubah.";
+    };
+    $("twMode").onchange = syncTwMode;
+    syncTwMode();
+    const syncTwLabels = () => {
+      const p = parseFloat($("twPitch").value);
+      $("twPitchVal").textContent = (p >= 0 ? "+" : "") + p.toFixed(2);
+      $("twTempoVal").textContent = parseFloat($("twTempo").value).toFixed(2) + "x";
+      const lo = parseFloat($("twLow").value), mi = parseFloat($("twMid").value), hi = parseFloat($("twHigh").value);
+      $("twLowVal").textContent = (lo >= 0 ? "+" : "") + lo.toFixed(1) + " dB";
+      $("twMidVal").textContent = (mi >= 0 ? "+" : "") + mi.toFixed(1) + " dB";
+      $("twHighVal").textContent = (hi >= 0 ? "+" : "") + hi.toFixed(1) + " dB";
+      $("twStereoVal").textContent = parseFloat($("twStereo").value).toFixed(2) + "x";
+    };
+    const twPresets = {
+      flat: { pitch: 0.0, tempo: 1.0, low: 0.0, mid: 0.0, high: 0.0, stereo: 1.0, loudnorm: false },
+      folk_up: { pitch: 1.0, tempo: 1.0, low: 1.2, mid: -1.0, high: 1.0, stereo: 1.08, loudnorm: true },
+      decoupled: { pitch: -1.5, tempo: 1.10, low: 1.5, mid: -1.2, high: 1.2, stereo: 1.10, loudnorm: true },
+      folk_down: { pitch: -1.0, tempo: 1.0, low: 1.5, mid: -1.2, high: 0.8, stereo: 1.06, loudnorm: true },
+      subtle: { pitch: 0.5, tempo: 1.03, low: 1.0, mid: -0.8, high: 1.0, stereo: 1.08, loudnorm: true },
+      master: { pitch: 0.0, tempo: 1.0, low: 1.2, mid: -1.0, high: 1.0, stereo: 1.06, loudnorm: true },
+    };
+    const applyTwValues = (v) => {
+      $("twPitch").value = v.pitch;
+      $("twTempo").value = v.tempo;
+      $("twLow").value = v.low;
+      $("twMid").value = v.mid;
+      $("twHigh").value = v.high;
+      $("twStereo").value = v.stereo;
+      $("twLoudnorm").checked = !!v.loudnorm;
+      syncTwLabels();
+    };
+    if (song.tweak) {
+      applyTwValues({
+        pitch: song.tweak.pitch ?? 0,
+        tempo: song.tweak.tempo ?? 1,
+        low: song.tweak.eq_low ?? 0,
+        mid: song.tweak.eq_mid ?? 0,
+        high: song.tweak.eq_high ?? 0,
+        stereo: song.tweak.stereo ?? 1,
+        loudnorm: song.tweak.loudnorm ?? false,
+      });
+      $("twPreset").value = "custom";
+    } else {
+      applyTwValues(twPresets.flat);
+      $("twPreset").value = "flat";
+    }
+    $("twPreset").onchange = () => {
+      const pr = twPresets[$("twPreset").value];
+      if (!pr) return;
+      applyTwValues(pr);
+    };
+    ["twPitch","twTempo","twLow","twMid","twHigh","twStereo"].forEach(id => {
+      $(id).oninput = () => { $("twPreset").value = "custom"; syncTwLabels(); };
+    });
+    $("twLoudnorm").onchange = () => { $("twPreset").value = "custom"; };
+    $("twPreviewWrap").classList.add("hide");
+    $("twPreviewPlayer").pause();
+    $("twPreviewPlayer").removeAttribute("src");
+    const readTweakPayload = () => ({
+      mode: $("twMode").value,
+      pitch: parseFloat($("twPitch").value),
+      tempo: parseFloat($("twTempo").value),
+      eq_low: parseFloat($("twLow").value),
+      eq_mid: parseFloat($("twMid").value),
+      eq_high: parseFloat($("twHigh").value),
+      stereo: parseFloat($("twStereo").value),
+      loudnorm: $("twLoudnorm").checked,
+      suffix: $("twSuffix").value.trim() || "mirror",
+    });
+    $("dmPreviewTweak").onclick = async () => {
+      const btn = $("dmPreviewTweak"), old = btn.textContent;
+      btn.disabled = true; btn.textContent = "Loading Preview…";
+      $("twStatus").textContent = "Merender preview 25 detik (tidak mengubah file)…";
+      try {
+        const cur = $("dmPlayer").currentTime || 0;
+        const start = cur > 1 ? Math.floor(cur) : 30;
+        const payload = { ...readTweakPayload(), start, duration: 25 };
+        const res = await fetch(`/api/library/${encodeURIComponent(song.name)}/tweak-preview`, {
+          method: "POST",
+          headers: {"Content-Type":"application/json"},
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const blob = await res.blob();
+        if (window._twPrevUrl) URL.revokeObjectURL(window._twPrevUrl);
+        window._twPrevUrl = URL.createObjectURL(blob);
+        $("dmPlayer").pause();
+        $("twPreviewWrap").classList.remove("hide");
+        $("twPreviewLabel").textContent = `Preview 25 detik (mulai ${fmtTime(start)} · hasil persis seperti render final)`;
+        $("twPreviewPlayer").src = window._twPrevUrl;
+        $("twPreviewPlayer").play().catch(() => {});
+        $("twStatus").textContent = "Preview siap diputar!";
+      } catch (e) {
+        $("twStatus").textContent = e.message || "Gagal membuat preview";
+      } finally {
+        btn.disabled = false; btn.textContent = old;
+      }
+    };
+    $("dmRenderMirror").onclick = async () => {
+      const btn = $("dmRenderMirror"), mode = $("twMode").value;
+      btn.disabled = true; btn.textContent = mode === "overwrite" ? "Updating File…" : "Rendering Mirror…";
+      $("twStatus").textContent = "Memproses FLAC, WAV & MP3 (48kHz)…";
+      try {
+        await saveDm();
+        const r = await api(`/api/library/${encodeURIComponent(song.name)}/tweak`, {
+          method: "POST",
+          headers: {"Content-Type":"application/json"},
+          body: JSON.stringify(readTweakPayload()),
+        });
+        await loadLibrary();
+        const targetSong = libSongs.find(x => x.name === r.name);
+        if (targetSong) {
+          openDetail(targetSong);
+          $("dmPlayer").src = targetSong.audio + "?t=" + Date.now();
+        }
+        $("twStatus").textContent = mode === "overwrite" ? `File ${r.name} berhasil di-update!` : `Mirror dibuat: ${r.name}`;
+      } catch (e) {
+        $("twStatus").textContent = e.message || "Gagal memproses tweak";
+      } finally {
+        btn.disabled = false; syncTwMode();
+      }
+    };
+  } else {
+    $("dmAudioWrap").classList.add("hide");
+    $("dmPlayer").removeAttribute("src");
+    $("dmMetaSection").classList.add("hide");
+    $("dmTweakSection").classList.add("hide");
+  }
+  const dateStr = song.mtime ? new Date(song.mtime * 1000).toLocaleString() : "—";
+  const cells = [
+    ["Status", song.status || "—"],
+    ["Duration", fmtTime(song.audio_seconds)],
+    ["Size", fmtBytes(song.bytes)],
+    ["Mode", song.mode || "—"],
+    ["Seed", song.seed !== undefined ? String(song.seed) : "—"],
+    ["Key / Tempo", song.chords ? [song.chords.key, song.chords.tempo].filter(Boolean).join(" · ") || "—" : "—"],
+    ["Render Time", song.elapsed_seconds ? Math.round(song.elapsed_seconds) + " s" : "—"],
+    ["Created", dateStr],
+  ];
+  $("dmInfo").innerHTML = cells.map(([k,v]) =>
+    `<div class="info-cell"><span>${escHtml(k)}</span><strong title="${escHtml(v)}">${escHtml(v)}</strong></div>`
+  ).join("");
+  if (song.style || song.lyrics){
+    $("dmReuseBar").classList.remove("hide");
+    $("dmReuseCreate").onclick = () => {
+      if (song.style) $("style").value = song.style;
+      if (song.lyrics) $("lyrics").value = song.lyrics;
+      if (song.mode && ["full","melody","off"].includes(song.mode)) $("mode").value = song.mode;
+      if (song.steps) $("steps").value = song.steps;
+      if (song.seed !== undefined) $("seed").value = song.seed;
+      const rm = song.meta || {};
+      $("cInTitle").value = rm.title || "";
+      $("cInArtist").value = rm.artist || "";
+      $("cInLyricist").value = rm.lyricist || "";
+      $("cInComposer").value = rm.composer || "";
+      $("cInAlbum").value = rm.album || "";
+      $("cInGenre").value = rm.genre || "";
+      $("cInYear").value = rm.year || "";
+      $("dmClose").click();
+      switchView("create");
+    };
+    $("dmReuseCover").onclick = () => {
+      if (song.style) $("cStyle").value = song.style;
+      if (song.lyrics) $("cLyrics").value = song.lyrics;
+      if (song.seed !== undefined) $("cSeed").value = song.seed;
+      $("dmClose").click();
+      switchView("cover");
+    };
+  } else {
+    $("dmReuseBar").classList.add("hide");
+  }
+  if (song.chords && song.chords.sections && song.chords.sections.length){
+    $("dmChordsWrap").classList.remove("hide");
+    const header = [
+      song.chords.key ? `Key: ${song.chords.key}` : "",
+      song.chords.tempo ? `Tempo: ${song.chords.tempo}` : "",
+      song.chords.unique?.length ? `Chords: ${song.chords.unique.join(", ")}` : "",
+    ].filter(Boolean).join("  ·  ");
+
+    const buildChordLine = (lyricLine, chords) => {
+      if (!chords || !chords.length) return "";
+      const len = Math.max(lyricLine.length, chords.length * 6);
+      let out = "";
+      chords.forEach((ch, idx) => {
+        const targetPos = Math.floor((idx / chords.length) * len);
+        while (out.length < targetPos) out += " ";
+        if (out.length > 0 && !out.endsWith(" ")) out += " ";
+        out += ch;
+      });
+      return out;
+    };
+
+    const parseLyricSections = (raw) => {
+      const blocks = [];
+      let cur = { tag: "Lyrics", lines: [] };
+      for (const l of (raw || "").split(/\r?\n/)){
+        const t = l.trim();
+        if (!t) continue;
+        const m = t.match(/^\[([^\]]+)\]$/);
+        if (m){
+          if (cur.lines.length || cur.tag !== "Lyrics") blocks.push(cur);
+          cur = { tag: m[1], lines: [] };
+        } else {
+          cur.lines.push(t);
+        }
+      }
+      if (cur.lines.length || blocks.length === 0 && cur.tag !== "Lyrics") blocks.push(cur);
+      return blocks;
+    };
+
+    const chordSecs = song.chords.sections;
+    const lyricBlocks = parseLyricSections(song.lyrics);
+    let htmlBlocks = [];
+    let plainBlocks = [];
+
+    if (lyricBlocks.length){
+      let usedIdx = new Set();
+      lyricBlocks.forEach((blk, bIdx) => {
+        const tagNorm = blk.tag.toLowerCase().replace(/[^a-z]/g, "");
+        let secIdx = chordSecs.findIndex((cs, i) => !usedIdx.has(i) && cs.section.toLowerCase().replace(/[^a-z]/g, "") === tagNorm);
+        if (secIdx === -1) secIdx = chordSecs.findIndex((_, i) => !usedIdx.has(i));
+        if (secIdx === -1) secIdx = bIdx % chordSecs.length;
+        usedIdx.add(secIdx);
+        const secChords = (chordSecs[secIdx] && chordSecs[secIdx].chords) || [];
+
+        if (!blk.lines.length){
+          const prog = secChords.join("   ");
+          htmlBlocks.push(`<div class="cs-block"><div class="cs-tag">[${escHtml(blk.tag)}]</div><div class="cs-pair"><div class="cs-chords">${escHtml(prog)}</div></div></div>`);
+          plainBlocks.push(`[${blk.tag}]\n${prog}`);
+        } else {
+          const perLine = Math.max(1, Math.ceil(secChords.length / blk.lines.length));
+          const pairsHtml = [];
+          const pairsPlain = [];
+          blk.lines.forEach((ln, lIdx) => {
+            const slice = secChords.slice(lIdx * perLine, (lIdx + 1) * perLine);
+            const chLine = buildChordLine(ln, slice.length ? slice : [secChords[lIdx % Math.max(1, secChords.length)] || ""]);
+            pairsHtml.push(`<div class="cs-pair"><div class="cs-chords">${escHtml(chLine)}</div><div class="cs-lyric">${escHtml(ln)}</div></div>`);
+            pairsPlain.push(`${chLine}\n${ln}`);
+          });
+          htmlBlocks.push(`<div class="cs-block"><div class="cs-tag">[${escHtml(blk.tag)}]</div>${pairsHtml.join("")}</div>`);
+          plainBlocks.push(`[${blk.tag}]\n${pairsPlain.join("\n")}`);
+        }
+      });
+    } else {
+      htmlBlocks = chordSecs.map(sec =>
+        `<div class="chord-sec"><span class="sec-name">${escHtml(sec.section)}</span><span class="sec-prog">${escHtml(sec.chords.join(" → "))}</span></div>`
+      );
+      plainBlocks = chordSecs.map(s => `[${s.section}] ${s.chords.join(" - ")}`);
+    }
+
+    $("dmChords").innerHTML =
+      (header ? `<div style="font-size:11px;color:var(--muted);padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid #18181f">${escHtml(header)}</div>` : "")
+      + htmlBlocks.join("");
+    const plain = (header ? header + "\n\n" : "") + plainBlocks.join("\n\n");
+    $("dmCopyChords").onclick = () => { navigator.clipboard?.writeText(plain); $("dmCopyChords").textContent = "Copied!"; setTimeout(() => $("dmCopyChords").textContent = "Copy", 1000); };
+  } else $("dmChordsWrap").classList.add("hide");
+  if (song.style){
+    $("dmStyleWrap").classList.remove("hide");
+    $("dmStyle").textContent = song.style;
+    $("dmCopyStyle").onclick = () => { navigator.clipboard?.writeText(song.style); $("dmCopyStyle").textContent = "Copied!"; setTimeout(() => $("dmCopyStyle").textContent = "Copy", 1000); };
+  } else $("dmStyleWrap").classList.add("hide");
+  if (song.lyrics){
+    $("dmLyricsWrap").classList.remove("hide");
+    $("dmLyrics").textContent = song.lyrics;
+    $("dmCopyLyrics").onclick = () => { navigator.clipboard?.writeText(song.lyrics); $("dmCopyLyrics").textContent = "Copied!"; setTimeout(() => $("dmCopyLyrics").textContent = "Copy", 1000); };
+  } else $("dmLyricsWrap").classList.add("hide");
+  if (song.abc){
+    $("dmAbcWrap").classList.remove("hide");
+    $("dmAbc").classList.add("hide");
+    $("dmLoadAbc").textContent = "View Score";
+    $("dmLoadAbc").onclick = async () => {
+      if (!$("dmAbc").classList.contains("hide")){ $("dmAbc").classList.add("hide"); $("dmLoadAbc").textContent = "View Score"; return; }
+      const r = await fetch(song.abc);
+      $("dmAbc").textContent = await r.text();
+      $("dmAbc").classList.remove("hide");
+      $("dmLoadAbc").textContent = "Hide Score";
+    };
+  } else $("dmAbcWrap").classList.add("hide");
+  $("detailModal").classList.remove("hide");
+}
+$("dmClose").onclick = () => { $("dmPlayer").pause(); $("detailModal").classList.add("hide"); };
+$("detailModal").onclick = e => { if (e.target === $("detailModal")) $("dmClose").click(); };
+
+function renderLibrary(){
+  const list = libSongs.filter(s => {
+    if (libKind !== "all" && (s.kind || "song") !== libKind) return false;
+    if (!libQuery) return true;
+    const hay = [s.name, s.style, s.lyrics, s.meta?.title, s.meta?.artist].filter(Boolean).join(" ").toLowerCase();
+    return hay.includes(libQuery);
+  });
+  $("libSub").textContent = libSongs.length
+    ? `Showing ${list.length} of ${libSongs.length} items in outputs/`
+    : "nothing here yet";
+  if (!list.length){
+    $("songs").innerHTML = `<div class="empty">No matching items.</div>`;
+    return;
+  }
+  $("songs").innerHTML = list.map(s => {
+    const m = s.meta || {};
+    const kind = s.kind || "song";
+    return `
+    <div class="song" data-name="${escHtml(s.name)}">
+      <div class="song-head">
+        <div style="min-width:0;flex:1">
+          <h3 class="song-title" data-act="detail" title="${escHtml(m.title || s.name)}">${escHtml(m.title || s.name)}</h3>
+          ${m.artist ? `<div class="song-artist">${escHtml(m.artist)}${m.album ? ` · ${escHtml(m.album)}` : ""}</div>` : ""}
+        </div>
+        <span class="kind ${escHtml(kind)}">${escHtml(kind)}</span>
+      </div>
+      <div class="style">${escHtml(s.style || (kind === "transcription" ? "Audio transcription artifact" : "—"))}</div>
       <div class="tags">
         <span class="tag">${fmtTime(s.audio_seconds)}</span>
-        <span class="tag">${s.mode || "?"}</span>
+        ${s.bytes ? `<span class="tag">${fmtBytes(s.bytes)}</span>` : ""}
+        ${s.mode ? `<span class="tag">${escHtml(s.mode)}</span>` : ""}
         ${s.seed !== undefined ? `<span class="tag">seed ${s.seed}</span>` : ""}
-        ${s.status && s.status !== "complete" ? `<span class="tag bad">${s.status}</span>` : ""}
+        ${s.status && s.status !== "complete" ? `<span class="tag bad">${escHtml(s.status)}</span>` : ""}
       </div>
-      ${s.audio ? `<audio controls preload="none" src="${s.audio}"></audio>` : `<div class="empty">no audio</div>`}
-      <div class="btns">
-        <button class="mini" data-act="mp3">MP3</button>
+      ${s.audio ? `<audio controls preload="none" src="${s.audio}"></audio>` : `<div class="empty" style="padding:4px 0">No audio file</div>`}
+      <div class="song-foot">
+        <button class="mini accent" data-act="detail">Detail</button>
+        ${s.audio ? `<button class="mini" data-act="tweak">Editor</button>` : ""}
+        ${s.audio ? `<button class="mini" data-act="mp3">MP3</button>` : ""}
+        ${s.audio ? `<button class="mini" data-act="wav">WAV</button>` : ""}
+        ${s.audio ? `<button class="mini" data-act="mp4">MP4</button>` : ""}
+        <span class="spacer"></span>
         <button class="mini" data-act="reveal">Finder</button>
-        ${s.abc ? `<button class="mini" data-act="abc">Partitura</button>` : ""}
-        <button class="mini" data-act="del">Borrar</button>
+        <button class="mini" data-act="del">Delete</button>
       </div>
-    </div>`).join("");
+    </div>`;
+  }).join("");
   $("songs").querySelectorAll(".song").forEach(card => {
     const name = card.dataset.name;
-    card.querySelectorAll("button[data-act]").forEach(btn => btn.onclick = async () => {
-      const act = btn.dataset.act;
+    const songObj = libSongs.find(x => x.name === name);
+    card.querySelectorAll("[data-act]").forEach(el => el.onclick = async () => {
+      const act = el.dataset.act;
       try{
-        if (act === "mp3"){ const r = await api(`/api/library/${encodeURIComponent(name)}/mp3`, {method:"POST"}); window.open(r.mp3, "_blank"); }
+        if (act === "detail" && songObj) openDetail(songObj);
+        if (act === "tweak" && songObj){ openInEditor(songObj.name); }
+        if (act === "mp3"){ const r = await api(`/api/library/${encodeURIComponent(name)}/mp3`, {method:"POST"}); triggerDownload(r.mp3, r.filename || `${name}.mp3`); }
+        if (act === "wav"){ const r = await api(`/api/library/${encodeURIComponent(name)}/wav`, {method:"POST"}); triggerDownload(r.wav, r.filename || `${name}.wav`); }
+        if (act === "mp4"){
+          const old = el.textContent; el.textContent = "…";
+          try {
+            const r = await api(`/api/library/${encodeURIComponent(name)}/mp4`, {method:"POST"});
+            triggerDownload(r.mp4, r.filename || `${name}.mp4`);
+          } finally { el.textContent = old; }
+        }
         if (act === "reveal") await api(`/api/library/${encodeURIComponent(name)}/reveal`, {method:"POST"});
-        if (act === "abc") showAbc((window.s_abc && window.s_abc[name]) || `/files/outputs/${name}/score.abc`);
-        if (act === "del" && confirm(`Delete ${name}?`)){ await fetch(`/api/library/${encodeURIComponent(name)}`, {method:"DELETE"}); loadLibrary(); }
+        if (act === "del"){
+          if (el.dataset.confirm !== "1"){
+            el.dataset.confirm = "1";
+            el.textContent = "Confirm?";
+            el.classList.add("danger");
+            setTimeout(() => {
+              if (el.isConnected && el.dataset.confirm === "1"){
+                el.dataset.confirm = "";
+                el.textContent = "Delete";
+                el.classList.remove("danger");
+              }
+            }, 3000);
+            return;
+          }
+          const res = await fetch(`/api/library/${encodeURIComponent(name)}`, {method:"DELETE"});
+          if (!res.ok) throw new Error(await res.text());
+          loadLibrary();
+        }
       }catch(e){ alert(e.message); }
     });
   });
 }
 
+async function loadLibrary(){
+  const { songs } = await api("/api/library");
+  libSongs = songs || [];
+  window.s_abc = {};
+  libSongs.forEach(s => { if (s.abc) window.s_abc[s.name] = s.abc; });
+  renderLibrary();
+}
+
 /* ---------- settings ---------- */
 async function loadSettings(){
   const h = await api("/api/health");
+  if ($("envPills")){
+    $("envPills").innerHTML = `
+      <span class="set-pill"><span class="dot ${h.cli_ok?"ok":"bad"}"></span>mlx-yue CLI</span>
+      <span class="set-pill"><span class="dot ${h.models_ok&&h.vae_ok?"ok":"bad"}"></span>YuE2 + VAE</span>
+      <span class="set-pill"><span class="dot ${h.ffmpeg_ok?"ok":"bad"}"></span>FFmpeg</span>
+      <span class="set-pill"><span class="dot ${h.demucs_ok?"ok":"warn"}"></span>Demucs 4-Stems</span>
+      <span class="set-pill"><span class="dot ok"></span>Disk Free: ${h.disk_free_gb ?? "—"} GB</span>
+      <span class="set-pill"><span class="dot ${h.power?.on_ac?"ok":"warn"}"></span>${escHtml(h.power?.detail || "Power")}</span>
+    `;
+  }
   $("env").innerHTML = `
-    <div>engine</div><div><span class="dot ${h.cli_ok?"ok":"bad"}"></span>${h.cli}</div>
-    <div>models</div><div><span class="dot ${h.models_ok&&h.vae_ok?"ok":"bad"}"></span>${h.models_ok&&h.vae_ok?"converted + vae":"weights missing"}</div>
-    <div>memory guard</div><div>${(h.guard || "").startsWith("patched") ? `24 GB patch (level 2 tolerated with ${(h.guard.split("-")[1] || "1gib").replace("gib", " GiB")} free)` : h.guard}</div>
-    <div>power</div><div>${h.power.detail || "—"}</div>
-    <div>ffmpeg</div><div>${h.ffmpeg}</div>`;
+    <div>Engine CLI</div><div><span class="dot ${h.cli_ok?"ok":"bad"}"></span>${escHtml(h.cli)}</div>
+    <div>Models</div><div><span class="dot ${h.models_ok&&h.vae_ok?"ok":"bad"}"></span>${h.models_ok&&h.vae_ok?"converted + vae ready":"weights missing"}</div>
+    <div>Memory Guard</div><div>${(h.guard || "").startsWith("patched") ? `24 GB patch (level 2 tolerated · ${(h.guard.split("-")[1] || "1gib").replace("gib", " GiB")} free)` : escHtml(h.guard)}</div>
+    <div>FFmpeg</div><div>${escHtml(h.ffmpeg)}</div>`;
   $("sProject").value = h.config.project;
   $("sFrames").value = h.config.vae_core_frames;
   $("sPrecision").value = h.config.precision;
+  if ($("sMem")) $("sMem").value = h.config.memory_budget_gib ?? 16;
+  loadLoras();
 }
+$("loraScale").oninput = () => { $("loraScaleVal").textContent = parseFloat($("loraScale").value).toFixed(2); };
+async function loadLoras(){
+  try {
+    const { loras } = await api("/api/loras");
+    const list = loras || [];
+    const sel = $("loraSelect"), prev = sel.value;
+    sel.innerHTML = `<option value="">None (Base YuE2)</option>` + list.map(l =>
+      `<option value="${escHtml(l.path)}">${escHtml(l.name)} (${l.files.length} file · ${fmtBytes(l.bytes)})</option>`
+    ).join("");
+    if (prev && list.some(l => l.path === prev)) sel.value = prev;
+    if ($("loraList")){
+      $("loraList").innerHTML = list.length ? list.map(l => {
+        const hasNar = l.files.some(f => f.toLowerCase().includes("nar"));
+        const hasAr = l.files.some(f => !f.toLowerCase().includes("nar"));
+        const tag = hasAr && hasNar ? "AR + NAR" : (hasNar ? "NAR" : "AR");
+        return `<div class="lora-item">
+          <div style="min-width:0;flex:1">
+            <div style="display:flex;align-items:center;gap:6px">
+              <strong style="color:var(--text)">${escHtml(l.name)}</strong>
+              <span class="lora-badge">${tag}</span>
+            </div>
+            <div style="font-size:11px;color:var(--dim);margin-top:2px;word-break:break-all">${escHtml(l.files.join(" · "))}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+            <span style="font-size:11px;color:var(--muted)">${fmtBytes(l.bytes)}</span>
+            <button class="mini" data-del-lora="${escHtml(l.id)}">Delete</button>
+          </div>
+        </div>`;
+      }).join("") : `<div class="empty" style="padding:8px 0">Belum ada LoRA terpasang di <code>models/loras/</code>.</div>`;
+      $("loraList").querySelectorAll("[data-del-lora]").forEach(btn => btn.onclick = async () => {
+        const id = btn.dataset.delLora;
+        if (btn.dataset.c !== "1"){ btn.dataset.c = "1"; btn.textContent = "Confirm?"; setTimeout(() => { btn.dataset.c = ""; btn.textContent = "Delete"; }, 2500); return; }
+        await fetch(`/api/loras/${encodeURIComponent(id)}`, { method: "DELETE" });
+        loadLoras();
+      });
+    }
+  } catch (e) {}
+}
+$("btnInstallLora").onclick = async () => {
+  const repo = $("hfLoraRepo").value.trim();
+  if (!repo) return;
+  const btn = $("btnInstallLora"), old = btn.textContent;
+  btn.disabled = true; btn.textContent = "Downloading…";
+  $("loraInstallStatus").textContent = "Mengunduh file .safetensors dari HuggingFace…";
+  try {
+    const r = await api("/api/loras/install", {
+      method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ repo }),
+    });
+    $("loraInstallStatus").textContent = `Berhasil install ${r.repo} (${r.files.length} file)! Sudah tersedia di halaman Create.`;
+    $("hfLoraRepo").value = "";
+    await loadLoras();
+  } catch (e) {
+    $("loraInstallStatus").textContent = "Gagal: " + (e.message || e);
+  } finally {
+    btn.disabled = false; btn.textContent = old;
+  }
+};
 $("saveCfg").onclick = async () => {
   await api("/api/config", {method:"POST", headers:{"Content-Type":"application/json"},
-    body: JSON.stringify({project: $("sProject").value, vae_core_frames: parseInt($("sFrames").value,10),
-                          precision: $("sPrecision").value})});
+    body: JSON.stringify({
+      project: $("sProject").value,
+      vae_core_frames: parseInt($("sFrames").value, 10),
+      precision: $("sPrecision").value,
+      memory_budget_gib: parseFloat($("sMem").value || "16"),
+    })});
+  $("cfgStatus").textContent = "Config tersimpan!";
+  setTimeout(() => { $("cfgStatus").textContent = ""; }, 2000);
   loadHealth(); loadSettings();
 };
 
 loadHealth();
-loadLibrary();
+loadLoras();
+switchView(viewFromPath(window.location.pathname), false);
 setInterval(loadHealth, 20000);
 </script>
+<script src="/ui/editor.js"></script>
 </body>
 </html>
