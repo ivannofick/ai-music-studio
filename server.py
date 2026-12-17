@@ -338,17 +338,20 @@ def load_song_meta(artifact: Path) -> dict:
         return {}
 
 
-def load_song_starred(artifact: Path) -> bool:
+def load_song_rating(artifact: Path) -> int:
     meta_file = artifact / "metadata.json"
     if not meta_file.is_file():
-        return False
+        return 0
     try:
-        return bool(json.loads(meta_file.read_text(encoding="utf-8")).get("starred"))
+        raw = json.loads(meta_file.read_text(encoding="utf-8"))
+        if "rating" in raw:
+            return max(0, min(5, int(raw["rating"])))
+        return 1 if raw.get("starred") else 0
     except Exception:
-        return False
+        return 0
 
 
-def toggle_song_star(artifact: Path, value=None) -> bool:
+def set_song_rating(artifact: Path, value=None) -> int:
     meta_file = artifact / "metadata.json"
     raw = {}
     if meta_file.is_file():
@@ -356,10 +359,17 @@ def toggle_song_star(artifact: Path, value=None) -> bool:
             raw = json.loads(meta_file.read_text(encoding="utf-8"))
         except Exception:
             raw = {}
-    new_val = (not bool(raw.get("starred"))) if value is None else bool(value)
-    if new_val:
+    cur = load_song_rating(artifact)
+    if value is None:
+        new_val = 0 if cur > 0 else 1
+    else:
+        v = max(0, min(5, int(value)))
+        new_val = 0 if v == cur else v
+    if new_val > 0:
+        raw["rating"] = new_val
         raw["starred"] = True
     else:
+        raw.pop("rating", None)
         raw.pop("starred", None)
     meta_file.write_text(json.dumps(raw, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return new_val
@@ -368,7 +378,9 @@ def toggle_song_star(artifact: Path, value=None) -> bool:
 def save_song_meta(artifact: Path, payload: dict) -> dict:
     clean = {k: str(payload.get(k) or "").strip()[:200] for k in META_KEYS}
     clean = {k: v for k, v in clean.items() if v}
-    if load_song_starred(artifact):
+    rating = load_song_rating(artifact)
+    if rating > 0:
+        clean["rating"] = rating
         clean["starred"] = True
     meta_file = artifact / "metadata.json"
     meta_file.write_text(json.dumps(clean, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -1130,7 +1142,9 @@ def library(project: Path) -> list:
         meta = load_song_meta(artifact)
         if meta:
             item["meta"] = meta
-        item["starred"] = load_song_starred(artifact)
+        rating = load_song_rating(artifact)
+        item["rating"] = rating
+        item["starred"] = rating > 0
         tj = artifact / "tweak.json"
         if tj.is_file():
             try:
@@ -1509,9 +1523,9 @@ class Handler(BaseHTTPRequestHandler):
                     if not inside(proj / "outputs", folder) or not folder.is_dir():
                         return self.send_json({"error": "invalid song"}, 400)
                     body = self.json_body()
-                    val = body.get("starred") if "starred" in body else None
-                    starred = toggle_song_star(artifact_dir(folder), val)
-                    return self.send_json({"ok": True, "name": name, "starred": starred})
+                    val = body.get("rating") if "rating" in body else (1 if body.get("starred") else (0 if "starred" in body else None))
+                    rating = set_song_rating(artifact_dir(folder), val)
+                    return self.send_json({"ok": True, "name": name, "rating": rating, "starred": rating > 0})
                 if len(parts) == 5 and parts[4] == "tweak":
                     return self.tweak_song(name)
                 if len(parts) == 5 and parts[4] == "tweak-preview":

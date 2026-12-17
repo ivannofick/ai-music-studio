@@ -135,9 +135,10 @@
     display:flex;flex-direction:column;gap:10px;transition:border-color .15s}
   .song:hover{border-color:#32323c}
   .song-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
-  .star-btn{all:unset;cursor:pointer;font-size:15px;line-height:1;padding:2px 4px;border-radius:6px;
-    color:var(--dim);transition:color .15s,transform .12s;flex-shrink:0}
-  .star-btn:hover{color:var(--accent);transform:scale(1.15)}
+  .star-group{display:inline-flex;align-items:center;gap:1px;flex-shrink:0}
+  .star-btn{all:unset;cursor:pointer;font-size:14px;line-height:1;padding:2px 1.5px;border-radius:4px;
+    color:var(--dim);transition:color .12s,transform .12s}
+  .star-btn:hover{color:var(--accent);transform:scale(1.18)}
   .star-btn.on{color:var(--accent)}
   .song-title{margin:0;font-size:13.5px;font-weight:600;line-height:1.35;cursor:pointer;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
@@ -1343,7 +1344,9 @@ function renderLibrary(){
           ${m.artist ? `<div class="song-artist">${escHtml(m.artist)}${m.album ? ` · ${escHtml(m.album)}` : ""}</div>` : ""}
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-          <button class="star-btn ${s.starred ? "on" : ""}" data-act="star" title="${s.starred ? "Hapus tanda bintang" : "Tandai bintang"}">${s.starred ? "★" : "☆"}</button>
+          <span class="star-group" title="Klik 1–5 bintang (klik bintang aktif lagi untuk reset)">
+            ${[1,2,3,4,5].map(n => `<button class="star-btn ${(s.rating || (s.starred ? 1 : 0)) >= n ? "on" : ""}" data-act="star" data-val="${n}">${(s.rating || (s.starred ? 1 : 0)) >= n ? "★" : "☆"}</button>`).join("")}
+          </span>
           <span class="kind ${escHtml(kind)}">${escHtml(kind)}</span>
         </div>
       </div>
@@ -1376,9 +1379,22 @@ function renderLibrary(){
       try{
         if (act === "detail" && songObj) openDetail(songObj);
         if (act === "star" && songObj){
-          const r = await api(`/api/library/${encodeURIComponent(name)}/star`, {method:"POST", headers:{"Content-Type":"application/json"}, body:"{}"});
+          const val = parseInt(el.dataset.val || "1", 10);
+          const r = await api(`/api/library/${encodeURIComponent(name)}/star`, {
+            method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({ rating: val }),
+          });
+          songObj.rating = r.rating || 0;
           songObj.starred = !!r.starred;
-          renderLibrary();
+          if (libKind === "starred" && !songObj.starred){
+            renderLibrary();
+          } else {
+            card.querySelectorAll('[data-act="star"]').forEach(b => {
+              const n = parseInt(b.dataset.val || "0", 10);
+              const on = songObj.rating >= n;
+              b.classList.toggle("on", on);
+              b.textContent = on ? "★" : "☆";
+            });
+          }
         }
         if (act === "tweak" && songObj){ openInEditor(songObj.name); }
         if (act === "mp3"){ const r = await api(`/api/library/${encodeURIComponent(name)}/mp3`, {method:"POST"}); triggerDownload(r.mp3, r.filename || `${name}.mp3`); }
