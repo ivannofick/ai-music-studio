@@ -224,6 +224,15 @@
     display:flex;justify-content:space-between;align-items:center;gap:10px}
   .lora-badge{font-size:10px;padding:2px 7px;border-radius:99px;background:rgba(216,161,92,.14);
     color:var(--accent);border:1px solid rgba(216,161,92,.3);font-weight:600}
+  .setup-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;
+    border-radius:9px;background:rgba(216,161,92,.12);border:1px solid rgba(216,161,92,.35);
+    color:var(--text);font-size:12px;margin-bottom:14px}
+  .dep-list{display:flex;flex-direction:column;gap:8px}
+  .dep-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;
+    background:var(--panel2);border:1px solid var(--line);border-radius:9px}
+  .dep-row strong{font-size:12.5px;color:var(--text)}
+  .dep-row .dep-sub{font-size:11px;color:var(--dim);margin-top:2px}
+  .dep-ok{font-size:11px;color:var(--ok);font-weight:600}
   .hide{display:none}
   audio{outline:none}
 </style>
@@ -246,6 +255,10 @@
     <section id="view-create">
       <h1>Create a song</h1>
       <div class="sub">lyrics + style → editable score → 48 kHz audio</div>
+      <div id="createSetupBanner" class="setup-banner hide">
+        <span id="createSetupText">Engine YuE2 atau FFmpeg belum terpasang.</span>
+        <button class="mini accent" id="createGoSettings">Buka Setup di Settings</button>
+      </div>
       <div class="grid">
         <div class="card">
           <h2>Brief</h2>
@@ -709,6 +722,13 @@ come back to my street, come back to my voice</textarea>
       <div class="sub">engine runtime · memory &amp; precision · HuggingFace LoRA adapters</div>
 
       <div class="set-pills" id="envPills"></div>
+
+      <div class="card" style="margin-bottom:18px">
+        <h2>Engines &amp; Dependencies (1-Click Setup)</h2>
+        <div class="sub" style="margin-bottom:12px">Cek komponen yang dibutuhkan. Jika ada yang belum terpasang, klik tombol Install langsung dari sini.</div>
+        <div class="dep-list" id="depList">Loading…</div>
+        <pre class="log hide" id="setupLog" style="margin-top:12px;max-height:180px"></pre>
+      </div>
 
       <div class="set-grid">
         <div class="card">
@@ -1474,17 +1494,19 @@ async function loadLibrary(){
 
 /* ---------- settings ---------- */
 async function loadSettings(){
-  const h = await api("/api/health");
+  const [h, st] = await Promise.all([api("/api/health"), api("/api/setup/status")]);
   if ($("envPills")){
     $("envPills").innerHTML = `
       <span class="set-pill"><span class="dot ${h.cli_ok?"ok":"bad"}"></span>mlx-yue CLI</span>
       <span class="set-pill"><span class="dot ${h.models_ok&&h.vae_ok?"ok":"bad"}"></span>YuE2 + VAE</span>
       <span class="set-pill"><span class="dot ${h.ffmpeg_ok?"ok":"bad"}"></span>FFmpeg</span>
-      <span class="set-pill"><span class="dot ${h.demucs_ok?"ok":"warn"}"></span>Demucs 4-Stems</span>
+      <span class="set-pill"><span class="dot ${h.demucs_ok?"ok":"warn"}"></span>Demucs Stems</span>
       <span class="set-pill"><span class="dot ok"></span>Disk Free: ${h.disk_free_gb ?? "—"} GB</span>
       <span class="set-pill"><span class="dot ${h.power?.on_ac?"ok":"warn"}"></span>${escHtml(h.power?.detail || "Power")}</span>
     `;
   }
+  renderDepList(st);
+  if (st.active_job) watchSetupJob(st.active_job);
   $("env").innerHTML = `
     <div>Engine CLI</div><div><span class="dot ${h.cli_ok?"ok":"bad"}"></span>${escHtml(h.cli)}</div>
     <div>Models</div><div><span class="dot ${h.models_ok&&h.vae_ok?"ok":"bad"}"></span>${h.models_ok&&h.vae_ok?"converted + vae ready":"weights missing"}</div>
@@ -1496,6 +1518,103 @@ async function loadSettings(){
   if ($("sMem")) $("sMem").value = h.config.memory_budget_gib ?? 16;
   loadLoras();
 }
+
+function renderDepList(st){
+  const el = $("depList");
+  if (!el) return;
+  const rows = [
+    {
+      target: "ffmpeg",
+      title: "FFmpeg (Wajib)",
+      sub: "Export WAV/MP3/MP4, waveform, dan audio processing.",
+      ok: st.ffmpeg.ok,
+      btn: st.ffmpeg.can_install ? "Install via Homebrew" : "Install Manual (brew install ffmpeg)",
+      disabled: !st.ffmpeg.can_install,
+    },
+    {
+      target: "yue2",
+      title: "YuE2 · MLX Engine (Create & Cover)",
+      sub: st.yue2.ok ? `Terpasang di ${st.yue2.project}` : "Engine AI musik lokal untuk Apple Silicon (clone mlx-Yue + venv + weights).",
+      ok: st.yue2.ok,
+      btn: st.yue2.can_install ? "Setup YuE2 Engine" : "Butuh uv (brew install uv)",
+      disabled: !st.yue2.can_install,
+    },
+    {
+      target: "lora_patch",
+      title: "Native MLX LoRA Patch (AR + NAR)",
+      sub: "Memungkinkan load LoRA HuggingFace (.safetensors) di MLX tanpa PyTorch.",
+      ok: st.yue2.lora_patched,
+      btn: "Apply LoRA Patch",
+      disabled: !st.yue2.cli_ok,
+    },
+    {
+      target: "demucs",
+      title: "Demucs · 6-Stem Splitter (Opsional · Editor)",
+      sub: "Memecah lagu jadi Vocals, Drums, Bass, Guitar, Piano, Other di halaman Editor (~300 MB).",
+      ok: st.demucs.ok,
+      btn: "Install Demucs",
+      disabled: !st.demucs.can_install,
+    },
+  ];
+  el.innerHTML = rows.map(r => `
+    <div class="dep-row">
+      <div>
+        <div><span class="dot ${r.ok ? "ok" : "bad"}"></span><strong>${escHtml(r.title)}</strong></div>
+        <div class="dep-sub">${escHtml(r.sub)}</div>
+      </div>
+      <div>
+        ${r.ok
+          ? `<span class="dep-ok">✓ Ready</span>`
+          : `<button class="mini accent" data-setup="${r.target}" ${r.disabled || st.active_job ? "disabled" : ""}>${escHtml(r.btn)}</button>`}
+      </div>
+    </div>
+  `).join("");
+  el.querySelectorAll("[data-setup]").forEach(btn => btn.onclick = () => triggerSetupInstall(btn.dataset.setup));
+}
+
+async function triggerSetupInstall(target){
+  const logEl = $("setupLog");
+  logEl.classList.remove("hide");
+  logEl.textContent = `Memulai instalasi ${target}…\n`;
+  try {
+    const { job } = await api("/api/setup/install", {
+      method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ target }),
+    });
+    watchSetupJob(job.id);
+  } catch (e) {
+    logEl.textContent += "ERROR: " + (e.message || e);
+  }
+}
+
+function watchSetupJob(jobId){
+  const logEl = $("setupLog");
+  logEl.classList.remove("hide");
+  const poll = async () => {
+    try {
+      const j = await api(`/api/setup/jobs/${jobId}`);
+      logEl.textContent = (j.log || []).join("\n");
+      logEl.scrollTop = logEl.scrollHeight;
+      if (j.state === "running") setTimeout(poll, 1200);
+      else { loadHealth(); loadSettings(); checkSetupBanner(); }
+    } catch (_) {}
+  };
+  poll();
+}
+
+async function checkSetupBanner(){
+  try {
+    const st = await api("/api/setup/status");
+    const missing = [];
+    if (!st.ffmpeg.ok) missing.push("FFmpeg");
+    if (!st.yue2.ok) missing.push("YuE2 Engine");
+    const banner = $("createSetupBanner");
+    if (banner){
+      banner.classList.toggle("hide", missing.length === 0);
+      if (missing.length) $("createSetupText").textContent = `${missing.join(" & ")} belum terpasang — klik Setup di Settings untuk install 1-klik.`;
+    }
+  } catch (_) {}
+}
+if ($("createGoSettings")) $("createGoSettings").onclick = () => switchView("settings", true);
 $("loraScale").oninput = () => { $("loraScaleVal").textContent = parseFloat($("loraScale").value).toFixed(2); };
 async function loadLoras(){
   try {
@@ -1568,6 +1687,7 @@ $("saveCfg").onclick = async () => {
 
 loadHealth();
 loadLoras();
+checkSetupBanner();
 switchView(viewFromPath(window.location.pathname), false);
 setInterval(loadHealth, 20000);
 </script>

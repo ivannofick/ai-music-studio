@@ -1381,6 +1381,140 @@ def build_transcribe_request(cfg: dict, payload: dict) -> tuple:
     return name, request, cmd
 
 
+# ---------------------------------------------------------------- setup manager
+
+SETUP_JOBS: dict[str, dict] = {}
+SETUP_LOCK = threading.Lock()
+
+
+def lora_patch_applied(project: Path) -> bool:
+    ad = project / "src" / "lyra" / "realaudio" / "adapter.py"
+    if not ad.is_file():
+        return False
+    try:
+        txt = ad.read_text(encoding="utf-8", errors="ignore")
+        return "Load natively via mx.load" in txt or "lora_A.weight" in txt
+    except Exception:
+        return False
+
+
+def setup_status(cfg: dict) -> dict:
+    project = project_dir(cfg)
+    venv = venv_bin(project, "mlx-yue")
+    cli_ok = venv.is_file()
+    models_ok = (project / "models" / "converted" / "conversion.json").is_file()
+    vae_ok = (project / "models" / "vae" / "config.json").is_file()
+    uv_bin = shutil.which("uv") or ("/opt/homebrew/bin/uv" if Path("/opt/homebrew/bin/uv").is_file() else "")
+    brew_bin = shutil.which("brew") or ("/opt/homebrew/bin/brew" if Path("/opt/homebrew/bin/brew").is_file() else "")
+    return {
+        "ffmpeg": {"ok": bool(find_ffmpeg()), "path": ffmpeg_binary(), "can_install": bool(brew_bin)},
+        "uv": {"ok": bool(uv_bin), "path": uv_bin},
+        "yue2": {
+            "ok": cli_ok and models_ok and vae_ok,
+            "cli_ok": cli_ok,
+            "models_ok": models_ok,
+            "vae_ok": vae_ok,
+            "lora_patched": lora_patch_applied(project),
+            "project": str(project),
+            "can_install": bool(uv_bin),
+        },
+        "demucs": {
+            "ok": stems_python().is_file(),
+            "path": str(stems_python()),
+            "can_install": bool(uv_bin or sys.executable),
+        },
+        "active_job": next((j["id"] for j in SETUP_JOBS.values() if j["state"] == "running"), None),
+    }
+
+
+def start_setup_job(cfg: dict, target: str) -> dict:
+    if target not in ("ffmpeg", "demucs", "yue2", "lora_patch"):
+        raise ValueError(f"Unknown setup target: {target}")
+    with SETUP_LOCK:
+        for j in SETUP_JOBS.values():
+            if j["state"] == "running":
+                raise ValueError(f"Setup '{j['target']}' sedang berjalan, tunggu sampai selesai.")
+        job_id = uuid.uuid4().hex[:10]
+        job = {"id": job_id, "target": target, "state": "running", "log": [], "error": None}
+        SETUP_JOBS[job_id] = job
+
+    project = project_dir(cfg)
+    uv_bin = shutil.which("uv") or ("/opt/homebrew/bin/uv" if Path("/opt/homebrew/bin/uv").is_file() else "")
+    brew_bin = shutil.which("brew") or ("/opt/homebrew/bin/brew" if Path("/opt/homebrew/bin/brew").is_file() else "")
+
+    def _run():
+        def log(msg: str):
+            job["log"].append(msg)
+            if len(job["log"]) > 400:
+                job["log"] = job["log"][-400:]
+
+        try:
+            env = os.environ.copy()
+            env["PATH"] = f"/opt/homebrew/bin:{HOME / '.local' / 'bin'}:{env.get('PATH', '')}"
+            if target == "ffmpeg":
+                if not brew_bin:
+                    raise RuntimeError("Homebrew tidak ditemukan. Install manual: https://brew.sh lalu jalankan 'brew install ffmpeg'")
+                cmd = [brew_bin, "install", "ffmpeg"]
+            elif target == "demucs":
+                venv = STUDIO_DIR / ".stems-venv"
+                if uv_bin:
+                    script = (
+                        f'set -e; "{uv_bin}" venv "{venv}" --python 3.12 && '
+                        f'"{uv_bin}" pip install --python "{venv}/bin/python" demucs soundfile && '
+                        f'"{venv}/bin/python" -c "import torch, demucs; print(\'Demucs ready, MPS:\', torch.backends.mps.is_available())"'
+                    )
+                else:
+                    script = (
+                        f'set -e; "{sys.executable}" -m venv "{venv}" && '
+                        f'"{venv}/bin/pip" install --upgrade pip && '
+                        f'"{venv}/bin/pip" install demucs soundfile'
+                    )
+                cmd = ["/bin/bash", "-lc", script]
+            elif target == "lora_patch":
+                patch_file = STUDIO_DIR / "patches" / "mlx_yue_native_lora.patch"
+                if not project.is_dir():
+                    raise RuntimeError(f"Folder mlx-Yue tidak ditemukan di {project}")
+                if not patch_file.is_file():
+                    raise RuntimeError("File patches/mlx_yue_native_lora.patch tidak ditemukan")
+                if lora_patch_applied(project):
+                    log("Native MLX AR+NAR LoRA patch sudah terpasang.")
+                    job["state"] = "done"
+                    return
+                cmd = ["git", "-C", str(project), "apply", str(patch_file)]
+            elif target == "yue2":
+                install_sh = STUDIO_DIR / "install.sh"
+                if not install_sh.is_file():
+                    raise RuntimeError("install.sh tidak ditemukan")
+                env["YUE2_PROJECT"] = str(project)
+                patch_file = STUDIO_DIR / "patches" / "mlx_yue_native_lora.patch"
+                script = (
+                    f'set -e; bash "{install_sh}"; '
+                    f'if [ -f "{patch_file}" ]; then git -C "{project}" apply --check "{patch_file}" 2>/dev/null && '
+                    f'git -C "{project}" apply "{patch_file}" && echo "Applied native LoRA patch" || true; fi'
+                )
+                cmd = ["/bin/bash", "-lc", script]
+
+            log(f"$ {' '.join(cmd)}")
+            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
+            assert proc.stdout is not None
+            for line in proc.stdout:
+                log(line.rstrip())
+            rc = proc.wait()
+            if rc != 0:
+                job["state"] = "failed"
+                job["error"] = f"Command exited with code {rc}"
+            else:
+                job["state"] = "done"
+                log("Selesai!")
+        except Exception as exc:
+            job["state"] = "failed"
+            job["error"] = str(exc)
+            log(f"ERROR: {exc}")
+
+    threading.Thread(target=_run, daemon=True).start()
+    return job
+
+
 # ---------------------------------------------------------------- http
 
 class Handler(BaseHTTPRequestHandler):
@@ -1442,6 +1576,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(self.cfg)
         if path == "/api/loras":
             return self.send_json({"loras": list_loras(project)})
+        if path == "/api/setup/status":
+            return self.send_json(setup_status(self.cfg))
+        if path.startswith("/api/setup/jobs/"):
+            jid = path.split("/")[4] if len(path.split("/")) > 4 else ""
+            job = SETUP_JOBS.get(jid)
+            if not job:
+                return self.send_json({"error": "unknown setup job"}, 404)
+            return self.send_json(job)
         if path == "/api/jobs":
             with STATE_LOCK:
                 return self.send_json({"jobs": [self.public_job(JOBS[j]) for j in JOB_ORDER[-40:]]})
@@ -1614,6 +1756,10 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/loras/install":
                 body = self.json_body()
                 return self.send_json(install_hf_lora(project_dir(self.cfg), body.get("repo") or ""))
+            if path == "/api/setup/install":
+                body = self.json_body()
+                job = start_setup_job(self.cfg, str(body.get("target") or "").strip())
+                return self.send_json({"job": job}, 202)
             if path == "/api/reveal":
                 return self.send_json({"ok": False, "error": "not supported"})
         except ValueError as exc:

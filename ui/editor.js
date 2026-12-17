@@ -1110,21 +1110,27 @@
     ],
   };
   let stemsCacheInfo = { htdemucs_6s: [], htdemucs: [] };
+  let demucsReady = true;
 
   function renderStemsModalOptions() {
     const model = $("stemsModel").value;
     const defs = STEM_DEFS[model] || STEM_DEFS.htdemucs_6s;
     const cached = (stemsCacheInfo[model] || []).length === defs.length;
-    $("stemsCacheBadge").innerHTML = cached
-      ? `<span style="color:var(--ok)">● Sudah tersimpan di cache (load instan)</span>`
-      : `<span>○ Belum dipisah — pertama kali akan memproses dengan Demucs lokal (~20–45 detik)</span>`;
+    if (!demucsReady) {
+      $("stemsCacheBadge").innerHTML = `<span style="color:var(--accent)">⚠ Demucs belum terpasang di Mac ini (~300 MB). Klik tombol di bawah untuk install otomatis.</span>`;
+      $("stemsGo").textContent = "Install Demucs Sekarang";
+    } else {
+      $("stemsCacheBadge").innerHTML = cached
+        ? `<span style="color:var(--ok)">● Sudah tersimpan di cache (load instan)</span>`
+        : `<span>○ Belum dipisah — pertama kali akan memproses dengan Demucs lokal (~20–45 detik)</span>`;
+      $("stemsGo").textContent = cached ? "Load Stems Terpilih" : "Split & Load Stems";
+    }
     $("stemsChecks").innerHTML = defs.map(([id, label]) => `
       <label style="margin:0;display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;cursor:pointer;color:var(--text)">
         <input type="checkbox" class="stem-chk" value="${id}" checked style="width:auto;margin:0">
         <span>${label}</span>
       </label>
     `).join("");
-    $("stemsGo").textContent = cached ? "Load Stems Terpilih" : "Split & Load Stems";
   }
 
   async function openStemsModal() {
@@ -1132,8 +1138,10 @@
     $("stemsModalStatus").textContent = "";
     try {
       const st = await api(`/api/library/${encodeURIComponent(song.name)}/stems`);
+      demucsReady = !!st.ready;
       stemsCacheInfo = st.models || { htdemucs_6s: [], htdemucs: [] };
     } catch (_) {
+      demucsReady = false;
       stemsCacheInfo = { htdemucs_6s: [], htdemucs: [] };
     }
     renderStemsModalOptions();
@@ -1142,6 +1150,38 @@
 
   async function runSplitStems() {
     if (!song) return;
+    if (!demucsReady) {
+      const btn = $("stemsGo");
+      btn.disabled = true; btn.textContent = "Installing Demucs…";
+      $("stemsModalStatus").textContent = "Mengunduh & memasang Demucs ke .stems-venv (~1–2 menit)…";
+      try {
+        const { job } = await api("/api/setup/install", {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ target: "demucs" }),
+        });
+        const waitDone = () => new Promise((resolve, reject) => {
+          const tick = async () => {
+            try {
+              const j = await api(`/api/setup/jobs/${job.id}`);
+              const last = (j.log || []).slice(-1)[0] || "";
+              if (last) $("stemsModalStatus").textContent = last;
+              if (j.state === "running") setTimeout(tick, 1500);
+              else if (j.state === "done") resolve();
+              else reject(new Error(j.error || "Install Demucs gagal"));
+            } catch (err) { reject(err); }
+          };
+          tick();
+        });
+        await waitDone();
+        demucsReady = true;
+        renderStemsModalOptions();
+        $("stemsModalStatus").textContent = "Demucs berhasil terpasang! Klik lagi untuk Split & Load Stems.";
+      } catch (e) {
+        $("stemsModalStatus").textContent = "Gagal install Demucs: " + (e.message || e);
+      } finally {
+        btn.disabled = false;
+      }
+      return;
+    }
     const model = $("stemsModel").value;
     const selectedIds = Array.from(document.querySelectorAll(".stem-chk:checked")).map(el => el.value);
     if (!selectedIds.length) {

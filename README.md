@@ -38,17 +38,18 @@ A local-first AI music generation hub and multi-track browser DAW for Apple Sili
 git clone https://github.com/ivannofick/ai-music-studio.git
 cd ai-music-studio
 
-# 2. Configure project path
-cp config.example.json config.json
-# Edit config.json and set "project" to your local mlx-Yue directory
-
-# 3. (Optional) Apply native MLX AR+NAR LoRA patch to mlx-Yue
-git -C /path/to/mlx-Yue apply /path/to/ai-music-studio/patches/mlx_yue_native_lora.patch
-
-# 4. Run AI Music Studio
+# 2. Launch AI Music Studio
 python3 server.py
-# Open http://127.0.0.1:8787
+# Open http://127.0.0.1:8787/settings
 ```
+
+From **Settings → Engines & Dependencies (1-Click Setup)** in the browser, you can check and install any missing component in one click with live logs:
+- **FFmpeg** (required for audio export & waveform)
+- **YuE2 · MLX Engine** (for AI song generation & cover)
+- **Native MLX LoRA Patch** (AR + NAR LoRA support without PyTorch)
+- **Demucs (6-Stem / 4-Stem Splitter)** (optional, for splitting tracks in `/editor`)
+
+You can also install LoRA packs directly from **Settings → LoRA Adapters (HuggingFace)** by pasting a HuggingFace repo URL (e.g. `https://huggingface.co/utabbatu/hipdut-yue2-lora`).
 
 ---
 
