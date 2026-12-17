@@ -324,7 +324,7 @@ def read_result(project: Path, name: str) -> dict:
     return result
 
 
-META_KEYS = ("title", "artist", "lyricist", "composer", "album", "genre", "year")
+META_KEYS = ("title", "artist", "lyricist", "composer", "album", "genre", "year", "notes")
 
 
 def load_song_meta(artifact: Path) -> dict:
@@ -376,8 +376,12 @@ def set_song_rating(artifact: Path, value=None) -> int:
 
 
 def save_song_meta(artifact: Path, payload: dict) -> dict:
-    clean = {k: str(payload.get(k) or "").strip()[:200] for k in META_KEYS}
-    clean = {k: v for k, v in clean.items() if v}
+    clean = {}
+    for k in META_KEYS:
+        limit = 2000 if k == "notes" else 200
+        v = str(payload.get(k) or "").strip()[:limit]
+        if v:
+            clean[k] = v
     rating = load_song_rating(artifact)
     if rating > 0:
         clean["rating"] = rating
@@ -1287,7 +1291,10 @@ def build_generate_request(cfg: dict, payload: dict) -> tuple:
     req_path.write_text(json.dumps(request, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     raw_meta = payload.get("meta")
     if isinstance(raw_meta, dict) and any(str(raw_meta.get(k) or "").strip() for k in META_KEYS):
-        clean_meta = {k: str(raw_meta.get(k) or "").strip()[:200] for k in META_KEYS if str(raw_meta.get(k) or "").strip()}
+        clean_meta = {
+            k: str(raw_meta.get(k) or "").strip()[:(2000 if k == "notes" else 200)]
+            for k in META_KEYS if str(raw_meta.get(k) or "").strip()
+        }
         (req_dir / f"{name}.meta.json").write_text(json.dumps(clean_meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     lora_rel = (payload.get("lora") or "").strip()
     lora_scale = float(payload.get("lora_scale") if payload.get("lora_scale") is not None else 1.0)

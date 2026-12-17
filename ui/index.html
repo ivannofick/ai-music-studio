@@ -140,6 +140,8 @@
     color:var(--dim);transition:color .12s,transform .12s}
   .star-btn:hover{color:var(--accent);transform:scale(1.18)}
   .star-btn.on{color:var(--accent)}
+  .song-note{font-size:11.5px;color:#c9b48c;background:rgba(216,161,92,.08);border:1px solid rgba(216,161,92,.2);
+    border-radius:7px;padding:6px 9px;white-space:pre-wrap;word-break:break-word;line-height:1.45}
   .song-title{margin:0;font-size:13.5px;font-weight:600;line-height:1.35;cursor:pointer;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
   .song-title:hover{color:var(--accent)}
@@ -274,8 +276,8 @@
               <select id="loraSelect"><option value="">None (Base YuE2)</option></select>
             </div>
             <div>
-              <label style="margin-top:0">LoRA Scale <strong id="loraScaleVal">1.00</strong><span class="tip r" tabindex="0" data-tip="Kekuatan pengaruh LoRA (0.0 = mati, 1.0 = normal, 1.2–1.5 = lebih kental).">?</span></label>
-              <input id="loraScale" type="range" min="0" max="1.5" step="0.05" value="1">
+              <label style="margin-top:0">LoRA Scale <strong id="loraScaleVal">1.00</strong><span class="tip r" tabindex="0" data-tip="Kekuatan pengaruh LoRA (0.0 = mati, 1.0 = normal, 2.0 = rekomendasi untuk Hipdut LoRA).">?</span></label>
+              <input id="loraScale" type="range" min="0" max="2.5" step="0.05" value="1">
             </div>
           </div>
           <label>Style (prompt)</label>
@@ -290,6 +292,7 @@
               <div><label style="margin-top:0">Album</label><input id="cInAlbum" placeholder="Nama album"></div>
               <div><label style="margin-top:0">Genre</label><input id="cInGenre" placeholder="Pop, Rock, Koplo…"></div>
               <div><label style="margin-top:0">Year</label><input id="cInYear" placeholder="2026"></div>
+              <div class="full"><label style="margin-top:0">Deskripsi / Catatan</label><textarea id="cInNotes" rows="2" placeholder="Catatan lagu (misal: konsep, target platform, referensi, dll.)"></textarea></div>
             </div>
           </div>
           <label>Lyrics</label>
@@ -341,6 +344,14 @@ come back to my street, come back to my voice</textarea>
                 <button class="ghost" id="mp4">Export MP4</button>
                 <button class="ghost" id="findr">Reveal in Finder</button>
                 <button class="ghost" id="showabc">Score</button>
+              </div>
+              <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">
+                <label style="margin-top:0">Catatan Setelah Generate</label>
+                <textarea id="resNotes" rows="2" placeholder="Tulis catatan hasil generate ini (misal: vokal oke, perlu potong intro, siap rilis)…"></textarea>
+                <div class="btns" style="margin-top:8px;align-items:center">
+                  <button class="mini accent" id="saveResNotes">Simpan Catatan</button>
+                  <span id="resNotesStatus" style="font-size:11px;color:var(--ok)"></span>
+                </div>
               </div>
             </div>
             <pre class="log hide" id="log"></pre>
@@ -455,6 +466,7 @@ come back to my street, come back to my voice</textarea>
             <div><label style="margin-top:0">Album</label><input id="dmInAlbum" placeholder="Nama album"></div>
             <div><label style="margin-top:0">Genre</label><input id="dmInGenre" placeholder="Pop, Rock, Koplo…"></div>
             <div><label style="margin-top:0">Year</label><input id="dmInYear" placeholder="2026"></div>
+            <div class="full"><label style="margin-top:0">Deskripsi / Catatan</label><textarea id="dmInNotes" rows="3" placeholder="Tulis catatan lagu (misal: status SoundOn, revisi, atau catatan produksi)…"></textarea></div>
           </div>
           <div class="btns" style="margin-top:10px">
             <button class="primary" id="dmSaveMeta">Save Tag</button>
@@ -879,6 +891,20 @@ function watch(jobId, ui){
           } finally { ui.mp4.textContent = old; }
         };
         ui.showabc.onclick = () => showAbc(job.result.abc_url || `/files/outputs/${job.output_name}/score.abc`);
+        if ($("resNotes")) {
+          $("resNotes").value = $("cInNotes") ? $("cInNotes").value : "";
+          $("resNotesStatus").textContent = "";
+          $("saveResNotes").onclick = async () => {
+            const curSong = libSongs.find(x => x.name === job.output_name);
+            const merged = { ...(curSong?.meta || {}), notes: $("resNotes").value.trim() };
+            await api(`/api/library/${encodeURIComponent(job.output_name)}/metadata`, {
+              method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(merged),
+            });
+            $("resNotesStatus").textContent = "Catatan tersimpan!";
+            setTimeout(() => { $("resNotesStatus").textContent = ""; }, 1800);
+            loadLibrary();
+          };
+        }
         loadLibrary();
       } else if (job.state === "failed"){
         ui.phase.textContent = "error";
@@ -904,6 +930,7 @@ $("go").onclick = async () => {
     if ($("cInAlbum").value.trim()) meta.album = $("cInAlbum").value.trim();
     if ($("cInGenre").value.trim()) meta.genre = $("cInGenre").value.trim();
     if ($("cInYear").value.trim()) meta.year = $("cInYear").value.trim();
+    if ($("cInNotes").value.trim()) meta.notes = $("cInNotes").value.trim();
     const body = {
       style: $("style").value, lyrics: $("lyrics").value, mode: $("mode").value,
       steps: parseInt($("steps").value, 10), seed: parseInt($("seed").value || "0", 10),
@@ -1051,6 +1078,7 @@ function openDetail(song){
     $("dmInAlbum").value = m.album || "";
     $("dmInGenre").value = m.genre || "";
     $("dmInYear").value = m.year || "";
+    $("dmInNotes").value = m.notes || "";
     const readDmMeta = () => {
       const out = {};
       if ($("dmInTitle").value.trim()) out.title = $("dmInTitle").value.trim();
@@ -1060,6 +1088,7 @@ function openDetail(song){
       if ($("dmInAlbum").value.trim()) out.album = $("dmInAlbum").value.trim();
       if ($("dmInGenre").value.trim()) out.genre = $("dmInGenre").value.trim();
       if ($("dmInYear").value.trim()) out.year = $("dmInYear").value.trim();
+      if ($("dmInNotes").value.trim()) out.notes = $("dmInNotes").value.trim();
       return out;
     };
     const saveDm = async () => {
@@ -1383,7 +1412,7 @@ function renderLibrary(){
     if (libKind === "starred" && !s.starred) return false;
     if (libKind !== "all" && libKind !== "starred" && (s.kind || "song") !== libKind) return false;
     if (!libQuery) return true;
-    const hay = [s.name, s.style, s.lyrics, s.meta?.title, s.meta?.artist].filter(Boolean).join(" ").toLowerCase();
+    const hay = [s.name, s.style, s.lyrics, s.meta?.title, s.meta?.artist, s.meta?.notes].filter(Boolean).join(" ").toLowerCase();
     return hay.includes(libQuery);
   });
   $("libSub").textContent = libSongs.length
@@ -1409,6 +1438,7 @@ function renderLibrary(){
         </div>
       </div>
       <div class="style">${escHtml(s.style || (kind === "transcription" ? "Audio transcription artifact" : "—"))}</div>
+      ${m.notes ? `<div class="song-note">📝 ${escHtml(m.notes)}</div>` : ""}
       <div class="tags">
         <span class="tag">${fmtTime(s.audio_seconds)}</span>
         ${s.bytes ? `<span class="tag">${fmtBytes(s.bytes)}</span>` : ""}
