@@ -71,10 +71,10 @@ index 2d036f8..799e75f 100644
  
      def _generate(self, prefix, sampling, seed, phase, **kwargs):
 diff --git a/src/lyra/realaudio/adapter.py b/src/lyra/realaudio/adapter.py
-index 618dc8f..6b3e3ff 100644
+index 618dc8f..d4fe876 100644
 --- a/src/lyra/realaudio/adapter.py
 +++ b/src/lyra/realaudio/adapter.py
-@@ -34,87 +34,78 @@ class NARLoRAAdapter:
+@@ -34,124 +34,113 @@ class NARLoRAAdapter:
          lora_weights: dict[str, mx.array] = {}
          io_weights: dict[str, dict[str, mx.array]] = {"vae2llm": {}, "llm2vae": {}}
  
@@ -188,7 +188,8 @@ index 618dc8f..6b3e3ff 100644
 +                            u = u * (alpha / rank)
 +                    return d, u
 +            return None, None
-+
+ 
+-        return cls(lora_weights=lora_weights, io_weights=io_weights)
 +        for io_name in ("vae2llm", "llm2vae"):
 +            d_key = f"{prefix}{io_name}.diff"
 +            b_key = f"{prefix}{io_name}.diff_b"
@@ -201,40 +202,142 @@ index 618dc8f..6b3e3ff 100644
 +            l_prefix = f"{prefix}model.layers.{l_idx}."
 +            down, up = _get_pair(f"{l_prefix}self_attn.qkv_proj")
 +            if down is not None:
-+                delta_qkv = up @ down
-+                lora_weights[f"layers.{l_idx}.nar_self_attn.q_proj.delta"] = delta_qkv[:2048, :]
-+                lora_weights[f"layers.{l_idx}.nar_self_attn.k_proj.delta"] = delta_qkv[2048:3072, :]
-+                lora_weights[f"layers.{l_idx}.nar_self_attn.v_proj.delta"] = delta_qkv[3072:4096, :]
++                lora_weights[f"layers.{l_idx}.nar_self_attn.q_proj.lora_a"] = down.astype(mx.bfloat16)
++                lora_weights[f"layers.{l_idx}.nar_self_attn.q_proj.lora_b"] = up[:2048, :].astype(mx.bfloat16)
++                lora_weights[f"layers.{l_idx}.nar_self_attn.k_proj.lora_a"] = down.astype(mx.bfloat16)
++                lora_weights[f"layers.{l_idx}.nar_self_attn.k_proj.lora_b"] = up[2048:3072, :].astype(mx.bfloat16)
++                lora_weights[f"layers.{l_idx}.nar_self_attn.v_proj.lora_a"] = down.astype(mx.bfloat16)
++                lora_weights[f"layers.{l_idx}.nar_self_attn.v_proj.lora_b"] = up[3072:4096, :].astype(mx.bfloat16)
 +            else:
 +                for p in ("q_proj", "k_proj", "v_proj"):
 +                    d, u = _get_pair(f"{l_prefix}self_attn.{p}")
 +                    if d is not None:
-+                        lora_weights[f"layers.{l_idx}.nar_self_attn.{p}.lora_a"] = d
-+                        lora_weights[f"layers.{l_idx}.nar_self_attn.{p}.lora_b"] = u
++                        lora_weights[f"layers.{l_idx}.nar_self_attn.{p}.lora_a"] = d.astype(mx.bfloat16)
++                        lora_weights[f"layers.{l_idx}.nar_self_attn.{p}.lora_b"] = u.astype(mx.bfloat16)
 +
 +            down, up = _get_pair(f"{l_prefix}self_attn.o_proj")
 +            if down is not None:
-+                lora_weights[f"layers.{l_idx}.nar_self_attn.o_proj.delta"] = up @ down
++                lora_weights[f"layers.{l_idx}.nar_self_attn.o_proj.lora_a"] = down.astype(mx.bfloat16)
++                lora_weights[f"layers.{l_idx}.nar_self_attn.o_proj.lora_b"] = up.astype(mx.bfloat16)
 +
 +            down, up = _get_pair(f"{l_prefix}mlp.gate_up_proj")
 +            if down is not None:
-+                delta_gu = up @ down
-+                lora_weights[f"layers.{l_idx}.nar_mlp.gate_proj.delta"] = delta_gu[:6144, :]
-+                lora_weights[f"layers.{l_idx}.nar_mlp.up_proj.delta"] = delta_gu[6144:, :]
++                lora_weights[f"layers.{l_idx}.nar_mlp.gate_proj.lora_a"] = down.astype(mx.bfloat16)
++                lora_weights[f"layers.{l_idx}.nar_mlp.gate_proj.lora_b"] = up[:6144, :].astype(mx.bfloat16)
++                lora_weights[f"layers.{l_idx}.nar_mlp.up_proj.lora_a"] = down.astype(mx.bfloat16)
++                lora_weights[f"layers.{l_idx}.nar_mlp.up_proj.lora_b"] = up[6144:, :].astype(mx.bfloat16)
 +            else:
 +                for p in ("gate_proj", "up_proj"):
 +                    d, u = _get_pair(f"{l_prefix}mlp.{p}")
 +                    if d is not None:
-+                        lora_weights[f"layers.{l_idx}.nar_mlp.{p}.lora_a"] = d
-+                        lora_weights[f"layers.{l_idx}.nar_mlp.{p}.lora_b"] = u
++                        lora_weights[f"layers.{l_idx}.nar_mlp.{p}.lora_a"] = d.astype(mx.bfloat16)
++                        lora_weights[f"layers.{l_idx}.nar_mlp.{p}.lora_b"] = u.astype(mx.bfloat16)
 +
 +            down, up = _get_pair(f"{l_prefix}mlp.down_proj")
 +            if down is not None:
-+                lora_weights[f"layers.{l_idx}.nar_mlp.down_proj.delta"] = up @ down
++                lora_weights[f"layers.{l_idx}.nar_mlp.down_proj.lora_a"] = down.astype(mx.bfloat16)
++                lora_weights[f"layers.{l_idx}.nar_mlp.down_proj.lora_b"] = up.astype(mx.bfloat16)
  
-         return cls(lora_weights=lora_weights, io_weights=io_weights)
+-    def apply(self, nar_model, scale: float = 1.0) -> None:
+-        """Apply LoRA deltas and IO replacements to the AcousticModel in memory.
++        return cls(lora_weights=lora_weights, io_weights=io_weights)
  
-@@ -245,59 +236,63 @@ class ARLoRAAdapter:
+-        Guarantees:
+-        - Never modifies disk weights.
+-        - Backs up original stock weights on first application so revert() is lossless.
+-        - Cleanly re-applies if scale changes.
+-        """
+-        if self._applied_scale == scale and self._backup_weights:
++    def apply(self, nar_model, scale: float = 1.0, keep_backup: bool = False) -> None:
++        """Apply LoRA deltas and IO replacements to the AcousticModel in memory."""
++        if self._applied_scale == scale and (self._backup_weights or not keep_backup):
+             return
+ 
+         if self._backup_weights:
+             self.revert(nar_model)
+ 
+-        # 1. Backup and apply IO replacements
+         for io_name in ("vae2llm", "llm2vae"):
+             mod = getattr(nar_model, io_name, None)
+             if mod is not None and io_name in self.io_weights:
+-                if f"{io_name}.weight" not in self._backup_weights:
+-                    self._backup_weights[f"{io_name}.weight"] = mod.weight
+-                    self._backup_weights[f"{io_name}.bias"] = mod.bias
++                base_w = mod.weight
++                base_b = mod.bias
++                if keep_backup and f"{io_name}.weight" not in self._backup_weights:
++                    self._backup_weights[f"{io_name}.weight"] = base_w
++                    self._backup_weights[f"{io_name}.bias"] = base_b
+                 if scale > 0.0:
+                     rep = self.io_weights[io_name]
+                     if "diff_weight" in rep:
+-                        mod.weight = self._backup_weights[f"{io_name}.weight"] + scale * rep["diff_weight"].astype(mod.weight.dtype)
++                        mod.weight = base_w + scale * rep["diff_weight"].astype(base_w.dtype)
+                     elif "weight" in rep:
+-                        mod.weight = rep["weight"].astype(mod.weight.dtype)
++                        mod.weight = rep["weight"].astype(base_w.dtype)
+                     if "diff_bias" in rep:
+-                        mod.bias = self._backup_weights[f"{io_name}.bias"] + scale * rep["diff_bias"].astype(mod.bias.dtype)
++                        mod.bias = base_b + scale * rep["diff_bias"].astype(base_b.dtype)
+                     elif "bias" in rep:
+-                        mod.bias = rep["bias"].astype(mod.bias.dtype)
++                        mod.bias = rep["bias"].astype(base_b.dtype)
+ 
+-        # 2. Backup and apply linear LoRA deltas
+-        # 28 layers, 7 modules each
+         modules_map = [
+             ("nar_self_attn", "q_proj"),
+             ("nar_self_attn", "k_proj"),
+@@ -163,30 +152,38 @@ class NARLoRAAdapter:
+         ]
+ 
+         for layer_idx, layer in enumerate(nar_model.model.layers):
++            layer_updates = []
+             for sub_name, proj_name in modules_map:
+                 sub_mod = getattr(layer, sub_name)
+                 lin = getattr(sub_mod, proj_name)
+                 key_prefix = f"layers.{layer_idx}.{sub_name}.{proj_name}"
+-                backup_key = f"{key_prefix}.weight"
++                base_w = lin.weight
+ 
+-                if backup_key not in self._backup_weights:
+-                    self._backup_weights[backup_key] = lin.weight
++                if keep_backup and f"{key_prefix}.weight" not in self._backup_weights:
++                    self._backup_weights[f"{key_prefix}.weight"] = base_w
+ 
+                 if scale != 0.0:
+                     delta_key = f"{key_prefix}.delta"
+                     a_key = f"{key_prefix}.lora_a"
+                     b_key = f"{key_prefix}.lora_b"
+                     if delta_key in self.lora_weights:
+-                        delta = self.lora_weights[delta_key].astype(lin.weight.dtype)
+-                        lin.weight = self._backup_weights[backup_key] + (scale * delta)
++                        delta = self.lora_weights[delta_key].astype(base_w.dtype)
++                        lin.weight = base_w + (scale * delta)
++                        layer_updates.append(lin.weight)
+                     elif a_key in self.lora_weights and b_key in self.lora_weights:
+-                        A = self.lora_weights[a_key]
+-                        B = self.lora_weights[b_key]
+-                        delta = (B @ A).astype(lin.weight.dtype)
+-                        lin.weight = self._backup_weights[backup_key] + (scale * delta)
++                        A = self.lora_weights[a_key].astype(mx.float32)
++                        B = self.lora_weights[b_key].astype(mx.float32)
++                        delta = (B @ A).astype(base_w.dtype)
++                        lin.weight = base_w + (scale * delta)
++                        layer_updates.append(lin.weight)
++            if layer_updates:
++                mx.eval(*layer_updates)
+ 
+         self._applied_scale = scale
+-        mx.eval(nar_model.parameters())
++        if not keep_backup:
++            self.lora_weights.clear()
++            self.io_weights.clear()
++        mx.clear_cache()
+ 
+     def revert(self, nar_model) -> None:
+         """Revert all modified layers to exact stock weights."""
+@@ -245,59 +242,68 @@ class ARLoRAAdapter:
  
      @classmethod
      def from_safetensors(cls, path: Path | str) -> "ARLoRAAdapter":
@@ -319,33 +422,104 @@ index 618dc8f..6b3e3ff 100644
 +            l_prefix = f"{prefix}model.layers.{l_idx}."
 +            down, up = _get_pair(f"{l_prefix}self_attn.qkv_proj")
 +            if down is not None:
-+                delta_qkv = up @ down
-+                lora_weights[f"layers.{l_idx}.self_attn.q_proj.delta"] = delta_qkv[:2048, :]
-+                lora_weights[f"layers.{l_idx}.self_attn.k_proj.delta"] = delta_qkv[2048:3072, :]
-+                lora_weights[f"layers.{l_idx}.self_attn.v_proj.delta"] = delta_qkv[3072:4096, :]
++                lora_weights[f"layers.{l_idx}.self_attn.q_proj.lora_a"] = down.astype(mx.bfloat16)
++                lora_weights[f"layers.{l_idx}.self_attn.q_proj.lora_b"] = up[:2048, :].astype(mx.bfloat16)
++                lora_weights[f"layers.{l_idx}.self_attn.k_proj.lora_a"] = down.astype(mx.bfloat16)
++                lora_weights[f"layers.{l_idx}.self_attn.k_proj.lora_b"] = up[2048:3072, :].astype(mx.bfloat16)
++                lora_weights[f"layers.{l_idx}.self_attn.v_proj.lora_a"] = down.astype(mx.bfloat16)
++                lora_weights[f"layers.{l_idx}.self_attn.v_proj.lora_b"] = up[3072:4096, :].astype(mx.bfloat16)
 +            else:
 +                for p in ("q_proj", "k_proj", "v_proj"):
 +                    d, u = _get_pair(f"{l_prefix}self_attn.{p}")
 +                    if d is not None:
-+                        lora_weights[f"layers.{l_idx}.self_attn.{p}.lora_a"] = d
-+                        lora_weights[f"layers.{l_idx}.self_attn.{p}.lora_b"] = u
++                        lora_weights[f"layers.{l_idx}.self_attn.{p}.lora_a"] = d.astype(mx.bfloat16)
++                        lora_weights[f"layers.{l_idx}.self_attn.{p}.lora_b"] = u.astype(mx.bfloat16)
 +            down, up = _get_pair(f"{l_prefix}self_attn.o_proj")
 +            if down is not None:
-+                lora_weights[f"layers.{l_idx}.self_attn.o_proj.delta"] = up @ down
++                lora_weights[f"layers.{l_idx}.self_attn.o_proj.lora_a"] = down.astype(mx.bfloat16)
++                lora_weights[f"layers.{l_idx}.self_attn.o_proj.lora_b"] = up.astype(mx.bfloat16)
 +            down, up = _get_pair(f"{l_prefix}mlp.gate_up_proj")
 +            if down is not None:
-+                delta_gu = up @ down
-+                lora_weights[f"layers.{l_idx}.mlp.gate_proj.delta"] = delta_gu[:6144, :]
-+                lora_weights[f"layers.{l_idx}.mlp.up_proj.delta"] = delta_gu[6144:, :]
++                lora_weights[f"layers.{l_idx}.mlp.gate_proj.lora_a"] = down.astype(mx.bfloat16)
++                lora_weights[f"layers.{l_idx}.mlp.gate_proj.lora_b"] = up[:6144, :].astype(mx.bfloat16)
++                lora_weights[f"layers.{l_idx}.mlp.up_proj.lora_a"] = down.astype(mx.bfloat16)
++                lora_weights[f"layers.{l_idx}.mlp.up_proj.lora_b"] = up[6144:, :].astype(mx.bfloat16)
 +            else:
 +                for p in ("gate_proj", "up_proj"):
 +                    d, u = _get_pair(f"{l_prefix}mlp.{p}")
 +                    if d is not None:
-+                        lora_weights[f"layers.{l_idx}.mlp.{p}.lora_a"] = d
-+                        lora_weights[f"layers.{l_idx}.mlp.{p}.lora_b"] = u
++                        lora_weights[f"layers.{l_idx}.mlp.{p}.lora_a"] = d.astype(mx.bfloat16)
++                        lora_weights[f"layers.{l_idx}.mlp.{p}.lora_b"] = u.astype(mx.bfloat16)
 +            down, up = _get_pair(f"{l_prefix}mlp.down_proj")
 +            if down is not None:
-+                lora_weights[f"layers.{l_idx}.mlp.down_proj.delta"] = up @ down
++                lora_weights[f"layers.{l_idx}.mlp.down_proj.lora_a"] = down.astype(mx.bfloat16)
++                lora_weights[f"layers.{l_idx}.mlp.down_proj.lora_b"] = up.astype(mx.bfloat16)
          return cls(lora_weights=lora_weights)
  
      @classmethod
+@@ -329,7 +335,7 @@ class ARLoRAAdapter:
+ 
+         return cls(lora_weights=lora_weights)
+ 
+-    def apply(self, ar_model, scale: float = 1.0) -> None:
++    def apply(self, ar_model, scale: float = 1.0, keep_backup: bool = False) -> None:
+         """Fold LoRA into AR model linear layers (requires unquantized float linear weights)."""
+         if getattr(ar_model, "precision", "") == "8bit":
+             raise ValueError(
+@@ -337,7 +343,7 @@ class ARLoRAAdapter:
+                 "Please run with BF16 precision when applying artist AR LoRAs."
+             )
+ 
+-        if self._applied_scale == scale and self._backup_weights:
++        if self._applied_scale == scale and (self._backup_weights or not keep_backup):
+             return
+ 
+         if self._backup_weights:
+@@ -354,30 +360,37 @@ class ARLoRAAdapter:
+         ]
+ 
+         for layer_idx, layer in enumerate(ar_model.layers):
++            layer_updates = []
+             for sub_name, proj_name in modules_map:
+                 sub_mod = getattr(layer, sub_name)
+                 lin = getattr(sub_mod, proj_name)
+                 key_prefix = f"layers.{layer_idx}.{sub_name}.{proj_name}"
+-                backup_key = f"{key_prefix}.weight"
++                base_w = lin.weight
+ 
+-                if backup_key not in self._backup_weights:
+-                    self._backup_weights[backup_key] = lin.weight
++                if keep_backup and f"{key_prefix}.weight" not in self._backup_weights:
++                    self._backup_weights[f"{key_prefix}.weight"] = base_w
+ 
+                 if scale != 0.0:
+                     delta_key = f"{key_prefix}.delta"
+                     a_key = f"{key_prefix}.lora_a"
+                     b_key = f"{key_prefix}.lora_b"
+                     if delta_key in self.lora_weights:
+-                        delta = self.lora_weights[delta_key].astype(lin.weight.dtype)
+-                        lin.weight = self._backup_weights[backup_key] + (scale * delta)
++                        delta = self.lora_weights[delta_key].astype(base_w.dtype)
++                        lin.weight = base_w + (scale * delta)
++                        layer_updates.append(lin.weight)
+                     elif a_key in self.lora_weights and b_key in self.lora_weights:
+-                        A = self.lora_weights[a_key]
+-                        B = self.lora_weights[b_key]
+-                        delta = (B @ A).astype(lin.weight.dtype)
+-                        lin.weight = self._backup_weights[backup_key] + (scale * delta)
++                        A = self.lora_weights[a_key].astype(mx.float32)
++                        B = self.lora_weights[b_key].astype(mx.float32)
++                        delta = (B @ A).astype(base_w.dtype)
++                        lin.weight = base_w + (scale * delta)
++                        layer_updates.append(lin.weight)
++            if layer_updates:
++                mx.eval(*layer_updates)
+ 
+         self._applied_scale = scale
+-        mx.eval(ar_model.parameters())
++        if not keep_backup:
++            self.lora_weights.clear()
++        mx.clear_cache()
+ 
+     def revert(self, ar_model) -> None:
+         if not self._backup_weights:
