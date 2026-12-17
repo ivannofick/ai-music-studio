@@ -338,12 +338,41 @@ def load_song_meta(artifact: Path) -> dict:
         return {}
 
 
+def load_song_starred(artifact: Path) -> bool:
+    meta_file = artifact / "metadata.json"
+    if not meta_file.is_file():
+        return False
+    try:
+        return bool(json.loads(meta_file.read_text(encoding="utf-8")).get("starred"))
+    except Exception:
+        return False
+
+
+def toggle_song_star(artifact: Path, value=None) -> bool:
+    meta_file = artifact / "metadata.json"
+    raw = {}
+    if meta_file.is_file():
+        try:
+            raw = json.loads(meta_file.read_text(encoding="utf-8"))
+        except Exception:
+            raw = {}
+    new_val = (not bool(raw.get("starred"))) if value is None else bool(value)
+    if new_val:
+        raw["starred"] = True
+    else:
+        raw.pop("starred", None)
+    meta_file.write_text(json.dumps(raw, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return new_val
+
+
 def save_song_meta(artifact: Path, payload: dict) -> dict:
     clean = {k: str(payload.get(k) or "").strip()[:200] for k in META_KEYS}
     clean = {k: v for k, v in clean.items() if v}
+    if load_song_starred(artifact):
+        clean["starred"] = True
     meta_file = artifact / "metadata.json"
     meta_file.write_text(json.dumps(clean, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    return clean
+    return {k: v for k, v in clean.items() if k in META_KEYS}
 
 
 def ffmpeg_metadata_args(meta: dict) -> list:
@@ -1101,6 +1130,7 @@ def library(project: Path) -> list:
         meta = load_song_meta(artifact)
         if meta:
             item["meta"] = meta
+        item["starred"] = load_song_starred(artifact)
         tj = artifact / "tweak.json"
         if tj.is_file():
             try:
@@ -1473,6 +1503,15 @@ class Handler(BaseHTTPRequestHandler):
                     return self.export_mp4(name)
                 if len(parts) == 5 and parts[4] == "metadata":
                     return self.save_metadata(name)
+                if len(parts) == 5 and parts[4] == "star":
+                    proj = project_dir(self.cfg)
+                    folder = proj / "outputs" / name
+                    if not inside(proj / "outputs", folder) or not folder.is_dir():
+                        return self.send_json({"error": "invalid song"}, 400)
+                    body = self.json_body()
+                    val = body.get("starred") if "starred" in body else None
+                    starred = toggle_song_star(artifact_dir(folder), val)
+                    return self.send_json({"ok": True, "name": name, "starred": starred})
                 if len(parts) == 5 and parts[4] == "tweak":
                     return self.tweak_song(name)
                 if len(parts) == 5 and parts[4] == "tweak-preview":

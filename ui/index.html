@@ -135,6 +135,10 @@
     display:flex;flex-direction:column;gap:10px;transition:border-color .15s}
   .song:hover{border-color:#32323c}
   .song-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+  .star-btn{all:unset;cursor:pointer;font-size:15px;line-height:1;padding:2px 4px;border-radius:6px;
+    color:var(--dim);transition:color .15s,transform .12s;flex-shrink:0}
+  .star-btn:hover{color:var(--accent);transform:scale(1.15)}
+  .star-btn.on{color:var(--accent)}
   .song-title{margin:0;font-size:13.5px;font-weight:600;line-height:1.35;cursor:pointer;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
   .song-title:hover{color:var(--accent)}
@@ -399,6 +403,7 @@ come back to my street, come back to my voice</textarea>
       <div class="lib-bar">
         <div class="pills" id="libFilter">
           <button class="pill on" data-kind="all">All</button>
+          <button class="pill" data-kind="starred">★ Starred</button>
           <button class="pill" data-kind="song">Songs</button>
           <button class="pill" data-kind="cover">Covers</button>
           <button class="pill" data-kind="transcription">Transcriptions</button>
@@ -1314,7 +1319,8 @@ $("detailModal").onclick = e => { if (e.target === $("detailModal")) $("dmClose"
 
 function renderLibrary(){
   const list = libSongs.filter(s => {
-    if (libKind !== "all" && (s.kind || "song") !== libKind) return false;
+    if (libKind === "starred" && !s.starred) return false;
+    if (libKind !== "all" && libKind !== "starred" && (s.kind || "song") !== libKind) return false;
     if (!libQuery) return true;
     const hay = [s.name, s.style, s.lyrics, s.meta?.title, s.meta?.artist].filter(Boolean).join(" ").toLowerCase();
     return hay.includes(libQuery);
@@ -1336,7 +1342,10 @@ function renderLibrary(){
           <h3 class="song-title" data-act="detail" title="${escHtml(m.title || s.name)}">${escHtml(m.title || s.name)}</h3>
           ${m.artist ? `<div class="song-artist">${escHtml(m.artist)}${m.album ? ` · ${escHtml(m.album)}` : ""}</div>` : ""}
         </div>
-        <span class="kind ${escHtml(kind)}">${escHtml(kind)}</span>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+          <button class="star-btn ${s.starred ? "on" : ""}" data-act="star" title="${s.starred ? "Hapus tanda bintang" : "Tandai bintang"}">${s.starred ? "★" : "☆"}</button>
+          <span class="kind ${escHtml(kind)}">${escHtml(kind)}</span>
+        </div>
       </div>
       <div class="style">${escHtml(s.style || (kind === "transcription" ? "Audio transcription artifact" : "—"))}</div>
       <div class="tags">
@@ -1366,6 +1375,11 @@ function renderLibrary(){
       const act = el.dataset.act;
       try{
         if (act === "detail" && songObj) openDetail(songObj);
+        if (act === "star" && songObj){
+          const r = await api(`/api/library/${encodeURIComponent(name)}/star`, {method:"POST", headers:{"Content-Type":"application/json"}, body:"{}"});
+          songObj.starred = !!r.starred;
+          renderLibrary();
+        }
         if (act === "tweak" && songObj){ openInEditor(songObj.name); }
         if (act === "mp3"){ const r = await api(`/api/library/${encodeURIComponent(name)}/mp3`, {method:"POST"}); triggerDownload(r.mp3, r.filename || `${name}.mp3`); }
         if (act === "wav"){ const r = await api(`/api/library/${encodeURIComponent(name)}/wav`, {method:"POST"}); triggerDownload(r.wav, r.filename || `${name}.wav`); }
