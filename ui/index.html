@@ -2768,6 +2768,18 @@ function saveCurrentEngineDraft() {
     lyrics: $("lyrics") ? $("lyrics").value : "",
     instrumental: $("instrumental") ? $("instrumental").checked : false,
     seed: $("seed") ? $("seed").value : "0",
+    lora: $("loraSelect") ? $("loraSelect").value : "",
+    loraScale: $("loraScale") ? $("loraScale").value : "1",
+    meta: {
+      title: $("cInTitle") ? $("cInTitle").value : "",
+      artist: $("cInArtist") ? $("cInArtist").value : "",
+      lyricist: $("cInLyricist") ? $("cInLyricist").value : "",
+      composer: $("cInComposer") ? $("cInComposer").value : "",
+      album: $("cInAlbum") ? $("cInAlbum").value : "",
+      genre: $("cInGenre") ? $("cInGenre").value : "",
+      year: $("cInYear") ? $("cInYear").value : "",
+      notes: $("cInNotes") ? $("cInNotes").value : "",
+    },
     params,
   };
   try { localStorage.setItem(draftKey(eng.id), JSON.stringify(draft)); } catch (_) {}
@@ -3043,6 +3055,22 @@ function renderActiveEngineWorkspace() {
         $("instrumental").onchange();
       }
       if ($("seed") && draft.seed !== undefined) $("seed").value = draft.seed;
+      if ($("loraSelect") && draft.lora !== undefined) $("loraSelect").value = draft.lora;
+      if ($("loraScale") && draft.loraScale !== undefined) {
+        $("loraScale").value = draft.loraScale;
+        if ($("loraScaleVal")) $("loraScaleVal").textContent = parseFloat(draft.loraScale || "1").toFixed(2);
+      }
+      if (draft.meta && typeof draft.meta === "object") {
+        const dm = draft.meta;
+        if ($("cInTitle") && dm.title !== undefined) $("cInTitle").value = dm.title;
+        if ($("cInArtist") && dm.artist !== undefined) $("cInArtist").value = dm.artist;
+        if ($("cInLyricist") && dm.lyricist !== undefined) $("cInLyricist").value = dm.lyricist;
+        if ($("cInComposer") && dm.composer !== undefined) $("cInComposer").value = dm.composer;
+        if ($("cInAlbum") && dm.album !== undefined) $("cInAlbum").value = dm.album;
+        if ($("cInGenre") && dm.genre !== undefined) $("cInGenre").value = dm.genre;
+        if ($("cInYear") && dm.year !== undefined) $("cInYear").value = dm.year;
+        if ($("cInNotes") && dm.notes !== undefined) $("cInNotes").value = dm.notes;
+      }
       if (draft.params && typeof draft.params === "object") {
         fields.forEach(f => {
           const el = $("dyn_" + f.key);
@@ -3053,6 +3081,12 @@ function renderActiveEngineWorkspace() {
       }
     } else if ($("style") && schema.default_style) {
       $("style").value = schema.default_style;
+    }
+    if (dynWrap) {
+      dynWrap.querySelectorAll("input, select").forEach(el => {
+        el.addEventListener("change", saveCurrentEngineDraft);
+        el.addEventListener("input", saveCurrentEngineDraft);
+      });
     }
     stylePresetIdx = 0;
   }
@@ -3365,8 +3399,19 @@ $("btnCycleStyle").onclick = () => {
   saveCurrentEngineDraft();
 };
 $("btnCopyStyle").onclick = () => navigator.clipboard?.writeText($("style").value);
-$("btnResetStyle").onclick = () => { $("style").value = ""; $("style").focus(); };
-$("btnClearLyrics").onclick = () => { $("lyrics").value = ""; $("lyrics").focus(); };
+$("btnResetStyle").onclick = () => { $("style").value = ""; saveCurrentEngineDraft(); $("style").focus(); };
+$("btnClearLyrics").onclick = () => { $("lyrics").value = ""; saveCurrentEngineDraft(); $("lyrics").focus(); };
+
+/* Live auto-save draft while typing so reload / tab close never loses form inputs */
+[
+  "style", "lyrics", "seed", "loraSelect", "loraScale",
+  "cInTitle", "cInArtist", "cInLyricist", "cInComposer", "cInAlbum", "cInGenre", "cInYear", "cInNotes",
+].forEach(fid => {
+  const el = $(fid);
+  if (!el) return;
+  el.addEventListener("input", saveCurrentEngineDraft);
+  el.addEventListener("change", saveCurrentEngineDraft);
+});
 
 function insertAtCursor(textarea, tag) {
   const start = textarea.selectionStart ?? textarea.value.length;
@@ -3379,6 +3424,7 @@ function insertAtCursor(textarea, tag) {
   const pos = before.length + insert.length;
   textarea.focus();
   textarea.setSelectionRange(pos, pos);
+  saveCurrentEngineDraft();
 }
 $("sectionChips").querySelectorAll("[data-sectag]").forEach(btn => {
   btn.onclick = () => insertAtCursor($("lyrics"), btn.dataset.sectag);
@@ -3394,27 +3440,60 @@ $("btnExpandLyrics").onclick = () => {
 $("lyrModalDone").onclick = () => {
   $("lyrics").value = $("lyricsFullText").value;
   $("lyricsModal").classList.add("hide");
+  saveCurrentEngineDraft();
 };
 $("lyricsModal").onclick = (e) => { if (e.target === $("lyricsModal")) $("lyrModalDone").click(); };
 
-/* ---------- Create Execution ---------- */
+/* ---------- Create Execution (with Reload Guard & Auto-Resume!) ---------- */
 let activeJob = null, pollTimer = null;
+
+function createUiRefs() {
+  return {
+    go: $("go"), cancel: $("cancel"), bar: $("bar"), pct: $("pct"), phase: $("phase"),
+    meta: $("jobmeta"), log: $("log"), result: $("result"),
+    mp3: $("mp3"), wav: $("wav"), mp4: $("mp4"), findr: $("findr"), showabc: $("showabc"),
+  };
+}
+
+function setCreateLockState(locked) {
+  const goBtn = $("go");
+  if (!goBtn) return;
+  goBtn.disabled = !!locked;
+  const span = goBtn.querySelector("span");
+  if (span) span.textContent = locked ? "Generating..." : "Create";
+}
+
+/* Warn before accidental tab close while a song is actively generating */
+window.addEventListener("beforeunload", (e) => {
+  saveCurrentEngineDraft();
+  if (activeJob) {
+    e.preventDefault();
+    e.returnValue = "";
+  }
+});
+
 if ($("dismissStatusBtn")) {
   $("dismissStatusBtn").onclick = () => {
     if (!activeJob) $("createStatusBox").classList.add("hide");
   };
 }
 function watch(jobId, ui) {
+  if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
   activeJob = jobId;
+  try { localStorage.setItem("ams_active_job", jobId); } catch (_) {}
   if ($("createStatusBox")) $("createStatusBox").classList.remove("hide");
   if ($("dismissStatusBtn")) $("dismissStatusBtn").classList.add("hide");
   ui.result.classList.add("hide");
   ui.cancel.classList.remove("hide");
   ui.cancel.disabled = false;
-  ui.go.disabled = true;
+  setCreateLockState(true);
   const tick = async () => {
     let job;
-    try { job = await api("/api/jobs/" + jobId); } catch (e) { return; }
+    try { job = await api("/api/jobs/" + jobId); } catch (e) {
+      activeJob = null;
+      setCreateLockState(false);
+      return;
+    }
     const pct = Math.round((job.progress || 0) * 100);
     ui.bar.style.width = pct + "%";
     ui.pct.textContent = pct + "%";
@@ -3433,9 +3512,10 @@ function watch(jobId, ui) {
       pollTimer = setTimeout(tick, 1500);
     } else {
       activeJob = null;
+      try { localStorage.removeItem("ams_active_job"); } catch (_) {}
       ui.cancel.disabled = true;
       ui.cancel.classList.add("hide");
-      ui.go.disabled = false;
+      setCreateLockState(false);
       if ($("dismissStatusBtn")) $("dismissStatusBtn").classList.remove("hide");
       if (job.state === "done" && job.result && job.result.audio) {
         ui.phase.textContent = "done";
@@ -3504,8 +3584,10 @@ $("instrumental").onchange = () => {
   $("lyricsEditArea").classList.toggle("hide", on);
   $("btnExpandLyrics").classList.toggle("hide", on);
   $("btnClearLyrics").classList.toggle("hide", on);
+  saveCurrentEngineDraft();
 };
 $("go").onclick = async () => {
+  if (activeJob) return;
   try {
     const active = getActiveEngineObj();
     if (!active) {
@@ -3538,11 +3620,7 @@ $("go").onclick = async () => {
       meta,
     };
     const { job } = await api("/api/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    watch(job.id, {
-      go: $("go"), cancel: $("cancel"), bar: $("bar"), pct: $("pct"), phase: $("phase"),
-      meta: $("jobmeta"), log: $("log"), result: $("result"),
-      mp3: $("mp3"), wav: $("wav"), mp4: $("mp4"), findr: $("findr"), showabc: $("showabc"),
-    });
+    watch(job.id, createUiRefs());
   } catch (e) {
     if ($("createStatusBox")) $("createStatusBox").classList.remove("hide");
     if ($("dismissStatusBtn")) $("dismissStatusBtn").classList.remove("hide");
@@ -3551,7 +3629,25 @@ $("go").onclick = async () => {
   }
 };
 $("cancel").onclick = async () => { if (activeJob) await api(`/api/jobs/${activeJob}/cancel`, { method: "POST" }); };
-$("dice").onclick = () => { $("seed").value = Math.floor(Math.random() * 9000000); };
+$("dice").onclick = () => { $("seed").value = Math.floor(Math.random() * 9000000); saveCurrentEngineDraft(); };
+
+/* Re-attach to any running/queued job after page reload so Create stays locked & progress resumes! */
+async function resumeActiveJobs() {
+  try {
+    const { jobs } = await api("/api/jobs");
+    const list = jobs || [];
+    const running = [...list].reverse().find(j => j.state === "running" || j.state === "queued");
+    if (!running) {
+      try { localStorage.removeItem("ams_active_job"); } catch (_) {}
+      return;
+    }
+    if (running.kind === "cover" || running.kind === "transcribe") {
+      watchCover(running.id, () => loadLibrary());
+    } else {
+      watch(running.id, createUiRefs());
+    }
+  } catch (_) {}
+}
 
 async function showAbc(url) {
   const res = await fetch(url);
@@ -4625,7 +4721,15 @@ async function loadLoras() {
     sel.innerHTML = `<option value="">None (Base YuE2)</option>` + list.map(l =>
       `<option value="${escHtml(l.path)}">${escHtml(l.name)} (${l.files.length} file · ${fmtBytes(l.bytes)})</option>`
     ).join("");
-    if (prev && list.some(l => l.path === prev)) sel.value = prev;
+    if (prev && list.some(l => l.path === prev)) {
+      sel.value = prev;
+    } else {
+      let draft = null;
+      try { draft = JSON.parse(localStorage.getItem(draftKey(activeEngineId || "yue2")) || "null"); } catch (_) {}
+      if (draft && draft.lora && list.some(l => l.path === draft.lora)) {
+        sel.value = draft.lora;
+      }
+    }
     if ($("loraList")) {
       $("loraList").innerHTML = list.length ? list.map(l => {
         const hasNar = l.files.some(f => f.toLowerCase().includes("nar"));
@@ -4700,10 +4804,11 @@ window.addEventListener("keydown", (e) => {
   }
 });
 
-loadEngines().then(() => {
+loadEngines().then(async () => {
   loadHealth();
-  loadLoras();
+  await loadLoras();
   checkSetupBanner();
+  resumeActiveJobs();
 });
 switchView(viewFromPath(window.location.pathname), false);
 setInterval(() => { loadHealth(); }, 15000);
