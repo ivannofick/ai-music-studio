@@ -102,6 +102,7 @@
     width: 100vw;
     overflow: hidden;
   }
+  .mob-header { display: none; }
   .mob-nav { display: none; }
   .side-backdrop { display: none; }
   .app {
@@ -1263,10 +1264,51 @@
     .gp-top-track { height: 3px; background: var(--line); }
   }
   @media (max-width: 720px) {
-    /* Mobile & narrow pane (<= 720px): clean floating rounded mini-player + sleek bottom menu bar */
+    /* Mobile & narrow pane (<= 720px): clean app header + floating rounded mini-player + sleek bottom menu bar */
     .studio-root {
-      grid-template-rows: 1fr auto auto;
+      grid-template-rows: 52px 1fr auto auto;
     }
+    .mob-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 14px;
+      background: var(--sidebar);
+      border-bottom: 1px solid var(--line);
+      z-index: 48;
+    }
+    .mob-header-brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: -0.02em;
+    }
+    .mob-header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .mob-hw-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .mob-hw-pill:hover { border-color: var(--line-strong); color: var(--text); }
     .side:not(.drawer-open) { display: none; }
     .create-mob-switch {
       display: grid;
@@ -1354,7 +1396,7 @@
     }
     .mob-nav svg { width: 17px; height: 17px; }
     .ums-pane-inspector {
-      top: 10px;
+      top: 60px;
       left: 10px;
       right: 10px;
       bottom: 128px;
@@ -1374,6 +1416,25 @@
 </head>
 <body>
 <div class="studio-root has-player" id="studioRoot">
+  <!-- MOBILE / NARROW APP HEADER (<= 720px only) -->
+  <div class="mob-header" id="mobHeader">
+    <a href="/create" class="mob-header-brand" id="mobBrandLink">
+      <span class="brand-mark" style="width:28px;height:28px;flex:0 0 28px;border-radius:8px" aria-hidden="true">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      </span>
+      <span>AI Music Studio</span>
+    </a>
+    <div class="mob-header-right">
+      <button type="button" class="mob-hw-pill" id="mobHwPill" title="Open Studio tools &amp; hardware status">
+        <span class="dot ok" id="mobHwDot" style="margin-right:0"></span>
+        <span id="mobHwText">Local</span>
+      </button>
+      <button type="button" class="icon-btn" id="mobThemeToggle" aria-label="Switch color theme" title="Switch Light or Dark Mode">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+    </div>
+  </div>
+
   <div class="app">
     <div class="side-backdrop" id="sideBackdrop" aria-hidden="true"></div>
     <!-- LEFT SIDEBAR (UMS Chrome + Compact Split-Screen Icon Rail) -->
@@ -2235,7 +2296,9 @@ const toggleTheme = () => {
   applyTheme(cur === "dark" ? "light" : "dark");
 };
 $("themeToggle").onclick = toggleTheme;
-if ($("topThemeToggle")) $("topThemeToggle").onclick = toggleTheme;
+if ($("mobThemeToggle")) $("mobThemeToggle").onclick = toggleTheme;
+if ($("mobHwPill")) $("mobHwPill").onclick = () => switchView("settings", true);
+if ($("mobBrandLink")) $("mobBrandLink").onclick = (e) => { e.preventDefault(); switchView("create", true); };
 
 function closeSideDrawer() {
   $("sidebar").classList.remove("drawer-open");
@@ -2382,6 +2445,8 @@ async function loadHealth() {
     const diskTot = h.disk_total_gb || 500;
     const diskPct = Math.min(100, Math.round((diskUsed / diskTot) * 100));
     const chipLabel = (h.chip || "Apple Silicon").replace("Apple ", "");
+    if ($("mobHwText")) $("mobHwText").textContent = `${chipLabel} · ${ramUsed}G`;
+    if ($("mobHwDot")) $("mobHwDot").className = "dot " + (ok ? "ok" : "bad");
 
     $("health").innerHTML = `
       <div class="hw-head">
