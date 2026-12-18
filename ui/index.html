@@ -1355,7 +1355,7 @@
 </style>
 </head>
 <body>
-<div class="studio-root" id="studioRoot">
+<div class="studio-root has-player" id="studioRoot">
   <!-- COMPACT TOP STUDIO HEADER (Phones <= 440px only; zero clunky bottom tab bar) -->
   <div class="top-studio-bar" id="topStudioBar">
     <span class="brand-mark" style="width:26px;height:26px;flex:0 0 26px;border-radius:7px" aria-hidden="true">
@@ -1953,15 +1953,15 @@ come back to my street, come back to my voice</textarea>
     </main>
   </div>
 
-  <!-- NOW-PLAYING GLOBAL PLAYER BAR (Hidden when idle; appears only when playing a track) -->
-  <footer class="gplayer hide" id="globalPlayer" aria-label="Audio player">
+  <!-- PERSISTENT UMS GLOBAL AUDIO PLAYER FOOTER -->
+  <footer class="gplayer" id="globalPlayer" aria-label="Audio player">
     <div class="gp-top-track" id="gpTopTrack" title="Click to seek"><div class="gp-top-fill" id="gpTopFill"></div></div>
     <audio id="gpAudio" preload="metadata"></audio>
     <div class="gp-left">
       <div class="gp-art" id="gpArt" aria-hidden="true"></div>
       <div class="gp-meta">
-        <div class="gp-title" id="gpTitle">Track</div>
-        <div class="gp-sub" id="gpSub">YuE2</div>
+        <div class="gp-title" id="gpTitle">AI Music Studio</div>
+        <div class="gp-sub" id="gpSub">Ready to play</div>
       </div>
       <button type="button" class="icon-btn" id="gpStar" aria-label="Bookmark current track" title="Star current track">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -2000,16 +2000,10 @@ come back to my street, come back to my voice</textarea>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
       </button>
       <button type="button" class="mini" id="gpEdit" title="Open track in Studio DAW">DAW</button>
-      <button type="button" class="icon-btn" id="gpClose" aria-label="Close player" title="Dismiss player">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
-      </button>
     </div>
 
     <div class="gp-compact-end">
       <button type="button" class="mini" id="gpEditCompact" title="Open in Studio DAW">DAW</button>
-      <button type="button" class="icon-btn" id="gpCloseCompact" aria-label="Close player" title="Dismiss player">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
-      </button>
     </div>
   </footer>
 </div>
@@ -2406,14 +2400,20 @@ function syncGpStar() {
   $("gpStar").innerHTML = starSvg(!!gpCurrentSong.starred, 15);
 }
 
-function dismissGlobalPlayer() {
-  gpAudio.pause();
-  gpAudio.removeAttribute("src");
-  gpCurrentSong = null;
-  $("globalPlayer").classList.add("hide");
-  $("studioRoot").classList.remove("has-player");
+function cueInGlobal(songObj) {
+  if (!songObj || !songObj.audio) return;
+  gpCurrentSong = songObj;
+  const m = songObj.meta || {};
+  $("gpTitle").textContent = m.title || songObj.name;
+  $("gpSub").textContent = [m.artist, songObj.style].filter(Boolean).join(" · ") || songObj.kind || "song";
+  $("gpArt").innerHTML = buildCoverSvg(songObj.name + (songObj.seed || ""), 42);
+  $("gpDur").textContent = fmtTime(songObj.audio_seconds);
+  $("gpCur").textContent = "0:00";
+  $("gpSeek").value = 0;
   $("gpTopFill").style.width = "0%";
-  renderFeedPlayState();
+  syncGpStar();
+  gpAudio.src = songObj.audio;
+  gpAudio.playbackRate = RATES[rateIdx];
 }
 
 window.pauseGlobalPlayer = () => {
@@ -2422,21 +2422,12 @@ window.pauseGlobalPlayer = () => {
 
 function playInGlobal(songObj, toggleIfSame = true) {
   if (!songObj || !songObj.audio) return;
-  $("globalPlayer").classList.remove("hide");
-  $("studioRoot").classList.add("has-player");
   if (gpCurrentSong && gpCurrentSong.name === songObj.name && toggleIfSame) {
     if (gpAudio.paused) gpAudio.play().catch(() => {});
     else gpAudio.pause();
     return;
   }
-  gpCurrentSong = songObj;
-  const m = songObj.meta || {};
-  $("gpTitle").textContent = m.title || songObj.name;
-  $("gpSub").textContent = [m.artist, songObj.style].filter(Boolean).join(" · ") || songObj.kind || "song";
-  $("gpArt").innerHTML = buildCoverSvg(songObj.name + (songObj.seed || ""), 42);
-  syncGpStar();
-  gpAudio.src = songObj.audio;
-  gpAudio.playbackRate = RATES[rateIdx];
+  cueInGlobal(songObj);
   gpAudio.play().catch(() => {});
   renderFeed();
 }
@@ -2511,8 +2502,6 @@ $("gpEdit").onclick = () => {
 $("gpEditCompact").onclick = () => {
   if (gpCurrentSong && window.openInEditor) window.openInEditor(gpCurrentSong.name);
 };
-$("gpClose").onclick = dismissGlobalPlayer;
-$("gpCloseCompact").onclick = dismissGlobalPlayer;
 
 function renderFeedPlayState() {
   document.querySelectorAll(".art-tile[data-tname]").forEach(tile => {
@@ -3506,6 +3495,10 @@ async function loadLibrary() {
     libSongs.forEach(s => { if (s.abc) window.s_abc[s.name] = s.abc; });
     renderLibrary();
     renderFeed();
+    if (!gpCurrentSong) {
+      const firstPlayable = libSongs.find(s => s.audio);
+      if (firstPlayable) cueInGlobal(firstPlayable);
+    }
     if (!inspectedSongName && libSongs.length) {
       inspectTrack(libSongs[0], false);
     } else if (inspectedSongName) {
