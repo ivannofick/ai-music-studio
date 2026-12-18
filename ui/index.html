@@ -94,14 +94,16 @@
   }
   .hide { display: none !important; }
 
-  /* Studio Shell: Sidebar + Main Workspace + Fixed Bottom Player */
+  /* Studio Shell: Sidebar + Main Workspace + Auto Now-Playing Footer */
   .studio-root {
     display: grid;
-    grid-template-rows: 1fr 72px;
+    grid-template-rows: 1fr auto;
     height: 100dvh;
     width: 100vw;
     overflow: hidden;
   }
+  .top-studio-bar { display: none; }
+  .side-backdrop { display: none; }
   .app {
     display: flex;
     min-height: 0;
@@ -110,8 +112,8 @@
 
   /* Left Sidebar (UMS pure black chrome) */
   .side {
-    width: 224px;
-    flex: 0 0 224px;
+    width: 220px;
+    flex: 0 0 220px;
     background: var(--sidebar);
     border-right: 1px solid var(--line);
     display: flex;
@@ -119,14 +121,24 @@
     padding: 12px 10px;
     gap: 10px;
     overflow-y: auto;
+    overflow-x: hidden;
     transition: width 0.18s ease, flex-basis 0.18s ease;
+    z-index: 50;
   }
   .side.collapsed {
-    width: 64px;
-    flex: 0 0 64px;
+    width: 60px;
+    flex: 0 0 60px;
     padding: 12px 8px;
+    align-items: center;
   }
   .side.collapsed .hide-col { display: none !important; }
+  .side.collapsed .brand-row { flex-direction: column; gap: 8px; padding: 0; width: 100%; align-items: center; }
+  .side.collapsed .nav { width: 100%; align-items: center; }
+  .side.collapsed .nav a { justify-content: center; width: 40px; height: 38px; padding: 0; }
+  .side.collapsed .side-bottom { width: 100%; align-items: center; margin-top: auto; }
+  .side.collapsed .side-action { justify-content: center; width: 40px; height: 38px; padding: 0; }
+  .side.collapsed .studio-local { justify-content: center; padding: 4px 0; }
+  .side.collapsed #collapseSide svg { transform: rotate(180deg); }
   .brand-row {
     display: flex;
     align-items: center;
@@ -1099,45 +1111,84 @@
   .dep-row .dep-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
   .dep-ok { font-size: 11.5px; color: var(--ok); font-weight: 700; }
 
-  /* Persistent Bottom Global Player Bar (UMS / Suno Footer) */
+  /* Now-Playing Bottom Bar (Hidden when idle, sleek UMS chrome when active) */
   .gplayer {
-    height: 72px;
+    position: relative;
+    height: 64px;
     background: var(--sidebar);
     border-top: 1px solid var(--line);
     padding: 0 16px;
     display: grid;
-    grid-template-columns: minmax(180px, 1fr) minmax(280px, 1.5fr) minmax(180px, 1fr);
+    grid-template-columns: minmax(180px, 1fr) minmax(260px, 1.4fr) minmax(180px, 1fr);
     align-items: center;
-    gap: 16px;
-    z-index: 40;
+    gap: 14px;
+    z-index: 44;
+  }
+  .gp-top-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -1px;
+    height: 3px;
+    background: transparent;
+    cursor: pointer;
+  }
+  .gp-top-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--cta-grad);
+    border-radius: 0 2px 2px 0;
+    transition: width 0.12s linear;
   }
   .gp-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
   .gp-art {
-    width: 46px; height: 46px; flex: 0 0 46px; border-radius: 8px;
-    background: var(--panel2); border: 1px solid var(--line);
+    width: 42px; height: 42px; flex: 0 0 42px; border-radius: 8px;
+    background: var(--panel2);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
     display: flex; align-items: center; justify-content: center; overflow: hidden;
   }
   .gp-meta { min-width: 0; flex: 1; }
-  .gp-title { font-size: 13px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .gp-sub { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .gp-center { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-  .gp-btns { display: flex; align-items: center; gap: 10px; }
+  .gp-title { font-size: 13px; font-weight: 600; color: var(--text); letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gp-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .gp-center { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .gp-btns { display: flex; align-items: center; gap: 8px; }
   .gp-play {
-    width: 38px; height: 38px; border-radius: 50%; border: none;
+    width: 32px; height: 32px; border-radius: 50%; border: none;
     background: var(--play-bg); color: var(--play-fg);
     display: inline-flex; align-items: center; justify-content: center;
-    transition: transform 0.12s;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    transition: transform 0.12s, filter 0.12s;
   }
-  .gp-play:hover:not(:disabled) { transform: scale(1.05); }
-  .gp-bar-row { width: 100%; max-width: 460px; display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-  .gp-bar-row input[type="range"] { flex: 1; padding: 0; height: 5px; accent-color: var(--accent); border: none; background: var(--line); }
-  .gp-right { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
-  .gp-vol { width: 78px !important; padding: 0 !important; height: 5px; accent-color: var(--accent); }
+  .gp-play:hover:not(:disabled) { transform: scale(1.06); }
+  .gp-bar-row {
+    width: 100%; max-width: 420px; display: flex; align-items: center; gap: 8px;
+    font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .gp-range {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 3px !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 999px !important;
+    background: var(--line-strong) !important;
+    accent-color: var(--accent);
+  }
+  .gp-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--text);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.45);
+  }
+  .gp-bar-row input[type="range"] { flex: 1; }
+  .gp-right { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+  .gp-vol { width: 68px !important; }
+  .gp-compact-end { display: none; }
 
-  /* Mobile Bottom Navigation (hidden on desktop) */
-  .mob-nav { display: none; }
-
-  /* 3-Stage Responsive Breakpoints (Layoutmobile R-03) */
+  /* 3-Stage Responsive Studio Breakpoints (No clunky mobile bottom tab bar!) */
   @media (max-width: 1260px) {
     .ums-create-shell, .ums-create-shell.no-inspector { grid-template-columns: 380px minmax(280px, 1fr); }
     .insp-backdrop.open {
@@ -1152,7 +1203,7 @@
       position: fixed;
       top: 12px;
       right: 12px;
-      bottom: 84px;
+      bottom: 14px;
       width: min(400px, calc(100vw - 24px));
       border: 1px solid var(--line-strong);
       border-radius: 16px;
@@ -1160,38 +1211,77 @@
       box-shadow: var(--shadow-elev);
       overflow: hidden;
     }
+    .studio-root.has-player .ums-pane-inspector {
+      bottom: 76px;
+    }
   }
-  @media (max-width: 960px) {
+  @media (max-width: 920px) {
     .grid, .set-grid, .daw-fx-grid { grid-template-columns: 1fr; }
     .daw-timeline { grid-template-columns: 168px 1fr; }
-    .side { width: 184px; flex: 0 0 184px; }
-    .ums-create-shell, .ums-create-shell.no-inspector { grid-template-columns: 340px minmax(250px, 1fr); }
+    /* Auto-compact sidebar into sleek 58px UMS icon rail on split-screen / side-panes */
+    .side:not(.drawer-open) {
+      width: 58px;
+      flex: 0 0 58px;
+      padding: 12px 7px;
+      align-items: center;
+    }
+    .side:not(.drawer-open) .hide-col { display: none !important; }
+    .side:not(.drawer-open) .brand-row { flex-direction: column; gap: 8px; padding: 0; width: 100%; align-items: center; }
+    .side:not(.drawer-open) .nav { width: 100%; align-items: center; }
+    .side:not(.drawer-open) .nav a { justify-content: center; width: 40px; height: 38px; padding: 0; }
+    .side:not(.drawer-open) .side-bottom { width: 100%; align-items: center; margin-top: auto; }
+    .side:not(.drawer-open) .side-action { justify-content: center; width: 40px; height: 38px; padding: 0; }
+    .side:not(.drawer-open) .studio-local { justify-content: center; padding: 4px 0; }
+    .side:not(.drawer-open) #collapseSide svg { transform: rotate(180deg); }
+    .side.drawer-open {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 224px;
+      box-shadow: var(--shadow-elev);
+      z-index: 70;
+    }
+    .side-backdrop.open {
+      display: block;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 65;
+    }
+    .ums-create-shell, .ums-create-shell.no-inspector { grid-template-columns: 330px minmax(240px, 1fr); }
   }
-  @media (max-width: 780px) {
-    body { overflow: auto; }
-    .studio-root { height: auto; min-height: 100dvh; grid-template-rows: 1fr auto auto; overflow: visible; }
-    .app { flex-direction: column; overflow: visible; }
-    .side { display: none; }
-    main { overflow: visible; padding-bottom: 136px; }
-    #view-create { height: auto; overflow: visible; }
+  @media (max-width: 820px) {
+    .gplayer {
+      height: 58px;
+      grid-template-columns: 1fr auto auto;
+      padding: 0 12px;
+      gap: 10px;
+    }
+    .gp-bar-row, .gp-right { display: none; }
+    .gp-compact-end { display: flex; align-items: center; gap: 4px; }
+    .gp-top-track { height: 3px; background: var(--line); }
+  }
+  @media (max-width: 720px) {
+    /* Single-pane workspace alongside the 58px UMS left icon rail */
     .create-mob-switch {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 4px;
-      margin: 10px 14px 0;
+      margin: 12px 14px 0;
       padding: 3px;
       background: var(--panel);
       border: 1px solid var(--line);
       border-radius: 10px;
     }
     .create-mob-tab {
-      min-height: 38px;
+      min-height: 36px;
       border: none;
       border-radius: 7px;
       background: transparent;
       color: var(--muted);
       font: inherit;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 600;
     }
     .create-mob-tab.on {
@@ -1199,37 +1289,63 @@
       color: var(--text);
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
     }
-    .ums-create-shell, .ums-create-shell.no-inspector { grid-template-columns: 1fr; height: auto; }
+    #view-create { display: flex; flex-direction: column; height: 100%; overflow-y: auto; }
+    .ums-create-shell, .ums-create-shell.no-inspector { grid-template-columns: 1fr; height: auto; flex: 1; }
     .ums-create-shell[data-mobpane="tracks"] .ums-pane-form { display: none; }
     .ums-create-shell[data-mobpane="compose"] .ums-pane-feed { display: none; }
     .ums-pane-form { border-right: none; }
     .ums-form-scroll, .feed-scroll { overflow: visible; }
     .ums-pane-inspector {
       top: 10px;
-      left: 10px;
+      left: 68px;
       right: 10px;
-      bottom: 128px;
+      bottom: 12px;
       width: auto;
-      border-radius: 16px;
+      border-radius: 15px;
     }
+    .studio-root.has-player .ums-pane-inspector { bottom: 68px; }
     .meta-grid, .row { grid-template-columns: 1fr; }
-    .gplayer {
-      position: fixed; left: 0; right: 0; bottom: 56px; height: 64px;
-      grid-template-columns: 1fr auto; padding: 0 12px; gap: 10px;
+    .page-pad { padding: 16px 16px 28px; }
+  }
+  @media (max-width: 440px) {
+    /* Narrow phone (< 440px): clean 48px top studio header instead of bottom mobile bar */
+    .studio-root {
+      grid-template-rows: 48px 1fr auto;
     }
-    .gp-right, .gp-bar-row { display: none; }
-    .mob-nav {
-      display: grid; grid-template-columns: repeat(5, 1fr);
-      position: fixed; left: 0; right: 0; bottom: 0; height: 56px;
-      background: var(--sidebar); border-top: 1px solid var(--line); z-index: 45;
+    .top-studio-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 0 10px;
+      background: var(--sidebar);
+      border-bottom: 1px solid var(--line);
+      z-index: 48;
     }
-    .mob-nav a {
-      text-decoration: none; color: var(--muted); font-size: 10.5px; font-weight: 600;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-      min-height: 44px;
+    .top-nav-pills {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      overflow-x: auto;
     }
-    .mob-nav a.on { color: var(--accent); }
-    .mob-nav svg { width: 18px; height: 18px; }
+    .top-nav-pills a {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 9px;
+      border-radius: 8px;
+      white-space: nowrap;
+      min-height: 36px;
+      display: inline-flex;
+      align-items: center;
+    }
+    .top-nav-pills a.on {
+      background: var(--panel2);
+      color: var(--text);
+    }
+    .side:not(.drawer-open) { display: none; }
+    .ums-pane-inspector { left: 10px; top: 56px; }
     .btn-ums-create, .seg-tab { min-height: 42px; }
   }
 
@@ -1239,9 +1355,27 @@
 </style>
 </head>
 <body>
-<div class="studio-root">
+<div class="studio-root" id="studioRoot">
+  <!-- COMPACT TOP STUDIO HEADER (Phones <= 440px only; zero clunky bottom tab bar) -->
+  <div class="top-studio-bar" id="topStudioBar">
+    <span class="brand-mark" style="width:26px;height:26px;flex:0 0 26px;border-radius:7px" aria-hidden="true">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+    </span>
+    <nav class="top-nav-pills" id="topMobNav" aria-label="Compact navigation">
+      <a href="/create" data-view="create" class="on">Create</a>
+      <a href="/library" data-view="library">Library</a>
+      <a href="/cover" data-view="cover">Cover</a>
+      <a href="/editor" data-view="editor">DAW</a>
+      <a href="/settings" data-view="settings">Tools</a>
+    </nav>
+    <button type="button" class="icon-btn" id="topThemeToggle" aria-label="Switch color theme" title="Switch theme">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+    </button>
+  </div>
+
   <div class="app">
-    <!-- LEFT SIDEBAR (UMS Chrome) -->
+    <div class="side-backdrop" id="sideBackdrop" aria-hidden="true"></div>
+    <!-- LEFT SIDEBAR (UMS Chrome + Compact Split-Screen Icon Rail) -->
     <aside class="side" id="sidebar" aria-label="Studio sidebar">
       <header class="brand-row">
         <div class="brand">
@@ -1250,29 +1384,29 @@
           </span>
           <h1 class="brand-title hide-col">AI Music Studio</h1>
         </div>
-        <button type="button" class="icon-btn" id="collapseSide" aria-label="Toggle sidebar width" title="Collapse or expand sidebar">
+        <button type="button" class="icon-btn" id="collapseSide" aria-label="Toggle sidebar width" title="Toggle sidebar">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
         </button>
       </header>
 
       <nav class="nav" id="nav" aria-label="Primary">
-        <a href="/create" data-view="create" class="on">
+        <a href="/create" data-view="create" class="on" title="Create">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
           <span class="hide-col">Create</span>
         </a>
-        <a href="/library" data-view="library">
+        <a href="/library" data-view="library" title="Library">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19V5M9 19V5M14 19V7l5 2v10"/></svg>
           <span class="hide-col">Library</span>
         </a>
-        <a href="/cover" data-view="cover">
+        <a href="/cover" data-view="cover" title="Cover &amp; Transcription">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg>
           <span class="hide-col">Cover</span>
         </a>
-        <a href="/editor" data-view="editor">
+        <a href="/editor" data-view="editor" title="Studio DAW">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h3l3-7 4 14 3-7h5"/></svg>
           <span class="hide-col">Studio DAW</span>
         </a>
-        <a href="/settings" data-view="settings">
+        <a href="/settings" data-view="settings" title="Studio tools">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4"/></svg>
           <span class="hide-col">Studio tools</span>
         </a>
@@ -1284,11 +1418,11 @@
       </div>
 
       <div class="side-bottom">
-        <button type="button" class="side-action" id="themeToggle" aria-label="Switch color theme">
+        <button type="button" class="side-action" id="themeToggle" aria-label="Switch color theme" title="Switch color theme">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
           <span class="hide-col" id="themeLabel">Light Mode</span>
         </button>
-        <div class="studio-local">
+        <div class="studio-local" title="Local Studio">
           <span class="avatar-l" aria-hidden="true">L</span>
           <span class="hide-col">Local Studio</span>
         </div>
@@ -1819,77 +1953,65 @@ come back to my street, come back to my voice</textarea>
     </main>
   </div>
 
-  <!-- PERSISTENT BOTTOM GLOBAL PLAYER BAR (UMS Footer) -->
-  <footer class="gplayer" id="globalPlayer" aria-label="Audio player">
+  <!-- NOW-PLAYING GLOBAL PLAYER BAR (Hidden when idle; appears only when playing a track) -->
+  <footer class="gplayer hide" id="globalPlayer" aria-label="Audio player">
+    <div class="gp-top-track" id="gpTopTrack" title="Click to seek"><div class="gp-top-fill" id="gpTopFill"></div></div>
     <audio id="gpAudio" preload="metadata"></audio>
     <div class="gp-left">
-      <div class="gp-art" id="gpArt" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color:var(--muted)"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
-      </div>
+      <div class="gp-art" id="gpArt" aria-hidden="true"></div>
       <div class="gp-meta">
-        <div class="gp-title" id="gpTitle">No track playing</div>
-        <div class="gp-sub" id="gpSub">Pick any track in Create or Library to listen</div>
+        <div class="gp-title" id="gpTitle">Track</div>
+        <div class="gp-sub" id="gpSub">YuE2</div>
       </div>
-      <button type="button" class="star-btn" id="gpStar" aria-label="Bookmark current track" title="Star current track" disabled>☆</button>
+      <button type="button" class="icon-btn" id="gpStar" aria-label="Bookmark current track" title="Star current track">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      </button>
     </div>
 
     <div class="gp-center">
       <div class="gp-btns">
         <button type="button" class="icon-btn" id="gpPrev" aria-label="Previous track" title="Previous track">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
         </button>
         <button type="button" class="gp-play" id="gpPlay" aria-label="Play or pause" title="Play or pause">
-          <svg id="gpPlayIcon" width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <svg id="gpPlayIcon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
         </button>
         <button type="button" class="icon-btn" id="gpNext" aria-label="Next track" title="Next track">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
         </button>
         <button type="button" class="icon-btn" id="gpLoop" aria-label="Toggle repeat" title="Repeat current track">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
         </button>
       </div>
       <div class="gp-bar-row">
         <span id="gpCur">0:00</span>
         <label for="gpSeek" class="sr-only">Seek playback position</label>
-        <input type="range" id="gpSeek" min="0" max="100" step="0.1" value="0">
+        <input type="range" class="gp-range" id="gpSeek" min="0" max="100" step="0.1" value="0">
         <span id="gpDur">0:00</span>
       </div>
     </div>
 
     <div class="gp-right">
       <button type="button" class="mini" id="gpRate" title="Cycle playback speed">1x</button>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--muted);flex-shrink:0" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
       <label for="gpVol" class="sr-only">Playback volume</label>
-      <input type="range" class="gp-vol" id="gpVol" min="0" max="1" step="0.02" value="1" title="Volume">
-      <button type="button" class="icon-btn" id="gpDl" aria-label="Download WAV" title="Export WAV" disabled>
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+      <input type="range" class="gp-range gp-vol" id="gpVol" min="0" max="1" step="0.02" value="1" title="Volume">
+      <button type="button" class="icon-btn" id="gpDl" aria-label="Download WAV" title="Export WAV">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
       </button>
-      <button type="button" class="mini" id="gpEdit" title="Open track in Studio DAW" disabled>DAW</button>
+      <button type="button" class="mini" id="gpEdit" title="Open track in Studio DAW">DAW</button>
+      <button type="button" class="icon-btn" id="gpClose" aria-label="Close player" title="Dismiss player">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="gp-compact-end">
+      <button type="button" class="mini" id="gpEditCompact" title="Open in Studio DAW">DAW</button>
+      <button type="button" class="icon-btn" id="gpCloseCompact" aria-label="Close player" title="Dismiss player">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
     </div>
   </footer>
-
-  <!-- MOBILE BOTTOM NAVIGATION -->
-  <nav class="mob-nav" id="mobNav" aria-label="Mobile navigation">
-    <a href="/create" data-view="create" class="on">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
-      <span>Create</span>
-    </a>
-    <a href="/library" data-view="library">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19V5M9 19V5M14 19V7l5 2v10"/></svg>
-      <span>Library</span>
-    </a>
-    <a href="/cover" data-view="cover">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
-      <span>Cover</span>
-    </a>
-    <a href="/editor" data-view="editor">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h3l3-7 4 14 3-7h5"/></svg>
-      <span>DAW</span>
-    </a>
-    <a href="/settings" data-view="settings">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/></svg>
-      <span>Tools</span>
-    </a>
-  </nav>
 </div>
 
 <!-- DETAIL & MASTERING MODAL -->
@@ -2089,13 +2211,27 @@ function applyTheme(theme) {
   $("themeLabel").textContent = t === "dark" ? "Light Mode" : "Dark Mode";
 }
 applyTheme(localStorage.getItem("ams_theme") || "dark");
-$("themeToggle").onclick = () => {
+const toggleTheme = () => {
   const cur = document.documentElement.getAttribute("data-theme");
   applyTheme(cur === "dark" ? "light" : "dark");
 };
+$("themeToggle").onclick = toggleTheme;
+if ($("topThemeToggle")) $("topThemeToggle").onclick = toggleTheme;
+
+function closeSideDrawer() {
+  $("sidebar").classList.remove("drawer-open");
+  $("sideBackdrop").classList.remove("open");
+}
 $("collapseSide").onclick = () => {
-  $("sidebar").classList.toggle("collapsed");
+  if (window.innerWidth <= 920) {
+    const open = !$("sidebar").classList.contains("drawer-open");
+    $("sidebar").classList.toggle("drawer-open", open);
+    $("sideBackdrop").classList.toggle("open", open);
+  } else {
+    $("sidebar").classList.toggle("collapsed");
+  }
 };
+$("sideBackdrop").onclick = closeSideDrawer;
 
 /* ---------- Deterministic Procedural Cover Art SVG ---------- */
 function hashStr(str) {
@@ -2173,9 +2309,10 @@ function viewFromPath(pathname) {
 }
 function switchView(view, push = true) {
   if (!VALID_VIEWS.includes(view)) view = "create";
-  document.querySelectorAll("#nav a, #mobNav a").forEach(a => a.classList.toggle("on", a.dataset.view === view));
+  document.querySelectorAll("#nav a, #topMobNav a").forEach(a => a.classList.toggle("on", a.dataset.view === view));
   VALID_VIEWS.forEach(v => $("view-" + v).classList.toggle("hide", v !== view));
   document.title = `${VIEW_TITLES[view]} · AI Music Studio`;
+  closeSideDrawer();
   if (push && window.location.pathname !== "/" + view) {
     history.pushState({ view }, "", "/" + view);
   }
@@ -2183,7 +2320,7 @@ function switchView(view, push = true) {
   if (view === "editor" && window.loadEditor) window.loadEditor();
   if (view === "settings") loadSettings();
 }
-[$("nav"), $("mobNav")].forEach(navEl => navEl.addEventListener("click", (e) => {
+[$("nav"), $("topMobNav")].filter(Boolean).forEach(navEl => navEl.addEventListener("click", (e) => {
   const link = e.target.closest("a[data-view]");
   if (!link || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
@@ -2254,13 +2391,30 @@ async function loadHealth() {
   }
 }
 
-/* ---------- Persistent Global Audio Player ---------- */
+/* ---------- Now-Playing Global Audio Player (Auto-hidden when idle) ---------- */
 let gpCurrentSong = null;
 const gpAudio = $("gpAudio");
 const PLAY_SVG = `<polygon points="6 4 20 12 6 20 6 4"/>`;
 const PAUSE_SVG = `<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>`;
+const starSvg = (on, sz = 15) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
 const RATES = [1, 1.25, 1.5, 0.9];
 let rateIdx = 0;
+
+function syncGpStar() {
+  if (!gpCurrentSong) return;
+  $("gpStar").style.color = gpCurrentSong.starred ? "var(--accent)" : "";
+  $("gpStar").innerHTML = starSvg(!!gpCurrentSong.starred, 15);
+}
+
+function dismissGlobalPlayer() {
+  gpAudio.pause();
+  gpAudio.removeAttribute("src");
+  gpCurrentSong = null;
+  $("globalPlayer").classList.add("hide");
+  $("studioRoot").classList.remove("has-player");
+  $("gpTopFill").style.width = "0%";
+  renderFeedPlayState();
+}
 
 window.pauseGlobalPlayer = () => {
   if (!gpAudio.paused) gpAudio.pause();
@@ -2268,6 +2422,8 @@ window.pauseGlobalPlayer = () => {
 
 function playInGlobal(songObj, toggleIfSame = true) {
   if (!songObj || !songObj.audio) return;
+  $("globalPlayer").classList.remove("hide");
+  $("studioRoot").classList.add("has-player");
   if (gpCurrentSong && gpCurrentSong.name === songObj.name && toggleIfSame) {
     if (gpAudio.paused) gpAudio.play().catch(() => {});
     else gpAudio.pause();
@@ -2277,12 +2433,8 @@ function playInGlobal(songObj, toggleIfSame = true) {
   const m = songObj.meta || {};
   $("gpTitle").textContent = m.title || songObj.name;
   $("gpSub").textContent = [m.artist, songObj.style].filter(Boolean).join(" · ") || songObj.kind || "song";
-  $("gpArt").innerHTML = buildCoverSvg(songObj.name + (songObj.seed || ""), 46);
-  $("gpStar").disabled = false;
-  $("gpStar").classList.toggle("on", !!songObj.starred);
-  $("gpStar").textContent = songObj.starred ? "★" : "☆";
-  $("gpDl").disabled = false;
-  $("gpEdit").disabled = false;
+  $("gpArt").innerHTML = buildCoverSvg(songObj.name + (songObj.seed || ""), 42);
+  syncGpStar();
   gpAudio.src = songObj.audio;
   gpAudio.playbackRate = RATES[rateIdx];
   gpAudio.play().catch(() => {});
@@ -2294,8 +2446,10 @@ gpAudio.onpause = () => { $("gpPlayIcon").innerHTML = PLAY_SVG; renderFeedPlaySt
 gpAudio.ontimeupdate = () => {
   $("gpCur").textContent = fmtTime(gpAudio.currentTime);
   if (gpAudio.duration) {
+    const pct = ((gpAudio.currentTime / gpAudio.duration) * 100).toFixed(2);
     $("gpDur").textContent = fmtTime(gpAudio.duration);
-    $("gpSeek").value = ((gpAudio.currentTime / gpAudio.duration) * 100).toFixed(2);
+    $("gpSeek").value = pct;
+    $("gpTopFill").style.width = pct + "%";
   }
 };
 gpAudio.onended = () => {
@@ -2313,6 +2467,12 @@ $("gpPlay").onclick = () => {
 };
 $("gpSeek").oninput = () => {
   if (gpAudio.duration) gpAudio.currentTime = (parseFloat($("gpSeek").value) / 100) * gpAudio.duration;
+};
+$("gpTopTrack").onclick = (e) => {
+  if (!gpAudio.duration) return;
+  const rect = $("gpTopTrack").getBoundingClientRect();
+  const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(rect.width, 1)));
+  gpAudio.currentTime = ratio * gpAudio.duration;
 };
 $("gpVol").oninput = () => { gpAudio.volume = parseFloat($("gpVol").value); };
 $("gpLoop").onclick = () => {
@@ -2336,8 +2496,9 @@ $("gpNext").onclick = () => stepGlobalTrack(1);
 $("gpStar").onclick = async () => {
   if (!gpCurrentSong) return;
   await toggleStarSong(gpCurrentSong);
-  $("gpStar").classList.toggle("on", !!gpCurrentSong.starred);
-  $("gpStar").textContent = gpCurrentSong.starred ? "★" : "☆";
+  syncGpStar();
+  renderFeed();
+  renderLibrary();
 };
 $("gpDl").onclick = async () => {
   if (!gpCurrentSong) return;
@@ -2347,6 +2508,11 @@ $("gpDl").onclick = async () => {
 $("gpEdit").onclick = () => {
   if (gpCurrentSong && window.openInEditor) window.openInEditor(gpCurrentSong.name);
 };
+$("gpEditCompact").onclick = () => {
+  if (gpCurrentSong && window.openInEditor) window.openInEditor(gpCurrentSong.name);
+};
+$("gpClose").onclick = dismissGlobalPlayer;
+$("gpCloseCompact").onclick = dismissGlobalPlayer;
 
 function renderFeedPlayState() {
   document.querySelectorAll(".art-tile[data-tname]").forEach(tile => {
@@ -2633,6 +2799,7 @@ async function toggleStarSong(songObj) {
   });
   songObj.starred = !!r.starred;
   songObj.rating = r.rating || 0;
+  syncGpStar();
   return songObj.starred;
 }
 
@@ -3266,7 +3433,7 @@ function renderLibrary() {
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
-          <button type="button" class="star-btn ${s.starred ? "on" : ""}" data-act="star" aria-label="Star track" title="${s.starred ? "Hapus tanda bintang" : "Tandai bintang"}">${s.starred ? "★" : "☆"}</button>
+          <button type="button" class="t-act ${s.starred ? "starred" : ""}" data-act="star" aria-label="Star track" title="${s.starred ? "Hapus tanda bintang" : "Tandai bintang"}">${starSvg(!!s.starred, 14)}</button>
           <span class="kind ${escHtml(kind)}">${escHtml(kind)}</span>
         </div>
       </div>
@@ -3303,11 +3470,7 @@ function renderLibrary() {
         if (act === "detail" && songObj) openDetail(songObj);
         if (act === "star" && songObj) {
           await toggleStarSong(songObj);
-          if (libKind === "starred" && !songObj.starred) renderLibrary();
-          else {
-            el.classList.toggle("on", songObj.starred);
-            el.textContent = songObj.starred ? "★" : "☆";
-          }
+          renderLibrary();
           renderFeed();
         }
         if (act === "tweak" && songObj && window.openInEditor) window.openInEditor(songObj.name);
@@ -3554,6 +3717,7 @@ window.addEventListener("keydown", (e) => {
     if (!$("lyricsModal").classList.contains("hide")) $("lyrModalDone").click();
     else if (!$("stemsModal").classList.contains("hide")) $("stemsModal").classList.add("hide");
     else if (!$("detailModal").classList.contains("hide")) $("dmClose").click();
+    else if ($("sidebar").classList.contains("drawer-open")) closeSideDrawer();
     else if (window.innerWidth <= 1260 && !$("inspectorPane").classList.contains("hide")) closeInspector();
   }
 });
