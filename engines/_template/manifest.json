@@ -1,0 +1,57 @@
+{
+  "_comment": "Copy this folder to engines/<your_engine_id>/ (without leading underscore) to add a new AI audio engine with zero core code changes!",
+  "id": "example_engine",
+  "name": "Custom Local Audio Engine",
+  "short_name": "Custom AI",
+  "vendor": "Local Plugin",
+  "tagline": "Drop-in CLI or HTTP audio engine plugin for AI Music Studio",
+  "description": "Template manifest showing how to integrate ACE-Step, audio.cpp GGUF, Kokoro TTS, or any custom Python/Rust MLX model.",
+  "category": "music",
+  "driver": "generic_cli",
+  "execution_mode": "oneshot",
+  "ram_estimate_gb": 6.0,
+  "idle_ram_gb": 0.0,
+  "order": 90,
+  "capabilities": [
+    "lyrics",
+    "instrumental",
+    "custom_plugin"
+  ],
+  "cli": {
+    "binary": "my-audio-cli",
+    "command_template": [
+      "{binary}",
+      "--prompt",
+      "{style}",
+      "--lyrics-file",
+      "{lyrics_file}",
+      "--duration",
+      "{duration}",
+      "--seed",
+      "{seed}",
+      "-o",
+      "{output_flac}"
+    ]
+  },
+  "ui_schema": {
+    "style_label": "Prompt / Sound Description",
+    "style_placeholder": "Describe genre, voice, instruments, or sound effect...",
+    "style_hint": "Sent directly to {style} in your CLI command template.",
+    "fields": [
+      {
+        "key": "duration",
+        "label": "Duration (seconds)",
+        "type": "number",
+        "default": 60,
+        "min": 5,
+        "max": 600
+      }
+    ]
+  },
+  "presets": [
+    "Lo-fi chillhop beat, dusty vinyl crackle, warm Rhodes chords, boom-bap snare, 82 BPM"
+  ],
+  "license": {
+    "name": "Custom"
+  }
+}

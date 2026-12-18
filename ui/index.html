@@ -351,6 +351,231 @@
     color: var(--bad);
     border-color: var(--bad);
   }
+  .engine-pill.off {
+    background: var(--panel2);
+    color: var(--muted);
+    border-color: var(--line-strong);
+  }
+
+  /* Compact Create Engine Strip + Clean Offline State */
+  .eng-strip {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 8px;
+    border-radius: 11px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+  }
+  .eng-strip select {
+    flex: 1;
+    min-width: 0;
+    height: 32px;
+    padding: 0 28px 0 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    background-color: var(--panel2);
+    border-radius: 8px;
+  }
+  .eng-pwr-btn {
+    min-width: 68px;
+    height: 32px;
+    padding: 0 11px;
+    border-radius: 8px;
+    border: 1px solid var(--line-strong);
+    background: var(--panel2);
+    color: var(--muted);
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex-shrink: 0;
+    transition: background 0.14s, color 0.14s, border-color 0.14s;
+  }
+  .eng-pwr-btn:hover:not(:disabled) {
+    color: var(--text);
+    border-color: var(--accent);
+  }
+  .eng-pwr-btn.on {
+    background: var(--ok-bg);
+    color: var(--ok);
+    border-color: var(--ok-border);
+  }
+  .eng-idle-stage {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 36px 22px;
+    gap: 12px;
+    border-radius: 14px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    margin-top: 4px;
+  }
+  .eng-idle-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 13px;
+    background: var(--panel2);
+    border: 1px solid var(--line-strong);
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .eng-idle-stage h3 {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.01em;
+  }
+  .eng-idle-pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  /* Studio Tools (/settings) Tabbed Layout & Unified Engine Cards */
+  .set-head-bar {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .set-tabs {
+    display: inline-flex;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 3px;
+  }
+  .set-tab {
+    background: transparent;
+    border: none;
+    border-radius: 7px;
+    padding: 7px 14px;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+    transition: background 0.14s, color 0.14s;
+  }
+  .set-tab:hover { color: var(--text); }
+  .set-tab.on {
+    background: var(--panel2);
+    color: var(--text);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  }
+  .eng-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 14px;
+  }
+  .eng-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    transition: border-color 0.14s, background 0.14s;
+  }
+  .eng-card.on {
+    border-color: var(--accent-border);
+    box-shadow: inset 0 0 0 1px var(--accent-soft);
+  }
+  .eng-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .eng-card-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    margin: 0;
+  }
+  .eng-card-vendor {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .eng-card-desc {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.48;
+    margin: 0;
+  }
+  .eng-cap-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .eng-cap {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    color: var(--muted);
+  }
+  .eng-card-foot {
+    margin-top: auto;
+    padding-top: 11px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .eng-attrib {
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 11px;
+    border-radius: 9px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+  }
+  .eng-attrib a {
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .now-play-bridge {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--panel2);
+    border: 1px solid var(--line);
+  }
+  @media (max-width: 720px) {
+    .eng-pwr-btn, .eng-strip select, .set-tab { min-height: 44px; }
+    .set-tabs { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
+  }
 
   /* Segmented Studio / Cover / Simple Switcher */
   .seg-tabs {
@@ -1506,20 +1731,46 @@
               <div class="ums-form-head">
                 <div>
                   <h2 class="view-title">Create music</h2>
-                  <div class="sub" style="margin-bottom:0">YuE2 on Apple Silicon · style + lyrics to 48 kHz track</div>
+                  <div class="sub" id="createEngineTagline" style="margin-bottom:0">Local multi-engine studio on Apple Silicon · 48 kHz track</div>
                 </div>
-                <span class="engine-pill" id="createEngineBadge"><span class="dot ok" style="margin-right:2px"></span>Engine ready</span>
+                <span class="engine-pill" id="createEngineBadge"><span class="dot ok" style="margin-right:2px"></span>Ready</span>
+              </div>
+
+              <!-- SLEEK 1-ROW ENGINE SWITCHER STRIP -->
+              <div class="eng-strip" id="engineSwitchBox">
+                <label for="createEngineSelect" class="sr-only">Select AI Engine</label>
+                <select id="createEngineSelect" aria-label="Select AI Engine"></select>
+                <button type="button" class="eng-pwr-btn" id="createEnginePowerBtn" aria-pressed="false">
+                  <span class="dot" id="createEnginePowerDot" style="margin:0;width:6px;height:6px"></span>
+                  <span id="createEnginePowerLabel">OFF</span>
+                </button>
+                <button type="button" class="icon-btn" id="btnManageEngines" aria-label="Manage AI engines in Studio tools" title="Manage AI engines &amp; 1-click setup">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4"/></svg>
+                </button>
+              </div>
+
+              <div id="engineAttributionBar" class="eng-attrib hide" role="note"></div>
+
+              <!-- CLEAN CENTERED STANDBY STATE WHEN ALL ENGINES ARE OFF -->
+              <div id="createIdleNotice" class="eng-idle-stage hide" role="status">
+                <div class="eng-idle-icon" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>
+                </div>
+                <h3>AI Engine Standby · 0 GB RAM</h3>
+                <p class="field-hint" style="max-width:300px">All generation models are unloaded so unified memory stays free. Pick an engine below to power on its workspace, or keep playing &amp; editing in Library and DAW.</p>
+                <div class="eng-idle-pills" id="idleQuickEngines"></div>
               </div>
 
               <div id="createSetupBanner" class="setup-banner hide" role="status">
-                <span id="createSetupText">Engine YuE2 atau FFmpeg belum terpasang.</span>
+                <span id="createSetupText">Engine atau FFmpeg belum terpasang.</span>
                 <button type="button" class="mini accent" id="createGoSettings">Buka Setup</button>
               </div>
 
+              <div id="createActiveForm" style="display:flex;flex-direction:column;gap:12px">
               <!-- UMS Segmented Mode Tabs -->
-              <div class="seg-tabs" role="tablist" aria-label="Creation mode">
+              <div class="seg-tabs" id="createModeTabs" role="tablist" aria-label="Creation mode">
                 <button type="button" role="tab" aria-selected="true" class="seg-tab on" data-cmode="studio">Studio</button>
-                <button type="button" role="tab" aria-selected="false" class="seg-tab" data-cmode="cover">Cover</button>
+                <button type="button" role="tab" aria-selected="false" class="seg-tab" data-cmode="cover" id="segTabCover">Cover</button>
                 <button type="button" role="tab" aria-selected="false" class="seg-tab" data-cmode="simple">Simple</button>
               </div>
 
@@ -1528,7 +1779,7 @@
                 <div class="ums-box-head">
                   <span class="ums-box-title">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-                    Style
+                    <span id="styleBoxLabel">Style</span>
                   </span>
                   <div class="ums-box-tools">
                     <button type="button" class="icon-btn" id="btnCycleStyle" aria-label="Next style preset" title="Try another genre style preset">
@@ -1548,7 +1799,7 @@
 
                 <label for="style" class="sr-only">Style prompt</label>
                 <textarea id="style" rows="3">Indie rock, English male lead vocal, jangly electric guitars, live bass and drums, Hammond organ, mid tempo 92 BPM, big anthemic chorus</textarea>
-                <p class="field-hint">Genre, mood, lead voice, instruments, tempo, and language. The model reads it word for word.</p>
+                <p class="field-hint" id="styleFieldHint">Genre, mood, lead voice, instruments, tempo, and language. The model reads it word for word.</p>
 
                 <div>
                   <button type="button" class="mini" id="toggleCreateMeta">+ Metadata &amp; Notes</button>
@@ -1615,19 +1866,13 @@ come back to my street, come back to my voice</textarea>
                 </div>
               </div>
 
-              <!-- ENGINE, LORA & SAMPLING BOX -->
+              <!-- DYNAMIC ENGINE PARAMETERS BOX -->
               <div class="ums-box" id="advancedCreateBox">
                 <div class="ums-box-head">
-                  <span class="ums-box-title">Model &amp; Parameters</span>
+                  <span class="ums-box-title" id="advBoxTitle">Model &amp; Parameters</span>
                 </div>
-                <div class="meta-grid" style="margin-bottom:0">
-                  <div>
-                    <label for="engineSelect" style="margin-top:0">Engine<span class="tip" tabindex="0" data-tip="Engine AI musik lokal yang aktif di Mac ini.">?</span></label>
-                    <select id="engineSelect">
-                      <option value="yue2">YuE2 · MLX Local</option>
-                    </select>
-                  </div>
-                  <div>
+                <div class="meta-grid" id="loraFieldsWrap" style="margin-bottom:10px">
+                  <div class="full">
                     <label for="loraSelect" style="margin-top:0">LoRA Adapter<span class="tip r" tabindex="0" data-tip="Pilih LoRA fine-tuned (misal Hipdut Koplo). Tambah LoRA baru lewat Studio tools.">?</span></label>
                     <select id="loraSelect"><option value="">None (Base YuE2)</option></select>
                   </div>
@@ -1635,22 +1880,9 @@ come back to my street, come back to my voice</textarea>
                     <label for="loraScale" style="margin-top:0">LoRA Scale <strong id="loraScaleVal">1.00</strong><span class="tip" tabindex="0" data-tip="Kekuatan pengaruh LoRA (0.0 = mati, 1.0 = normal, 1.2-1.5 = karakter lebih kuat).">?</span></label>
                     <input id="loraScale" type="range" min="0" max="2.5" step="0.05" value="1">
                   </div>
-                  <div>
-                    <label for="mode" style="margin-top:0">Score Mode</label>
-                    <select id="mode">
-                      <option value="full">full · melody + chords</option>
-                      <option value="melody">melody · no chords</option>
-                      <option value="off">off · direct audio</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label for="steps" style="margin-top:0">Steps</label>
-                    <select id="steps">
-                      <option value="32">32 · standard</option>
-                      <option value="16">16 · balanced</option>
-                      <option value="8">8 · fast draft</option>
-                    </select>
-                  </div>
+                </div>
+                <div class="meta-grid" id="dynamicSchemaFields" style="margin-bottom:10px"></div>
+                <div class="meta-grid" style="margin-bottom:0">
                   <div>
                     <label for="seed" style="margin-top:0">Seed</label>
                     <input id="seed" type="number" value="0">
@@ -1660,11 +1892,13 @@ come back to my street, come back to my voice</textarea>
                   </div>
                 </div>
               </div>
+              </div> <!-- /#createActiveForm -->
 
-              <!-- LIVE GENERATION STATUS BOX -->
-              <div class="ums-box" id="createStatusBox">
+              <!-- LIVE GENERATION STATUS BOX (Hidden while idle so Create pane stays clean) -->
+              <div class="ums-box hide" id="createStatusBox">
                 <div class="ums-box-head">
-                  <span class="ums-box-title">Generation Status</span>
+                  <span class="ums-box-title">Generation Progress</span>
+                  <button type="button" class="mini hide" id="dismissStatusBtn">Dismiss</button>
                 </div>
                 <div class="status">
                   <div class="phase"><span id="phase">idle</span><span id="pct">0%</span></div>
@@ -1672,7 +1906,16 @@ come back to my street, come back to my voice</textarea>
                   <div class="meta" id="jobmeta">Ready to compose</div>
                 </div>
                 <div id="result" class="hide">
-                  <audio class="player" id="player" controls preload="none"></audio>
+                  <div class="now-play-bridge" style="margin-top:10px">
+                    <div style="min-width:0;flex:1">
+                      <strong id="resTrackTitle" style="font-size:12.5px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Track ready</strong>
+                      <span style="font-size:11px;color:var(--muted)">Plays in the bottom studio player</span>
+                    </div>
+                    <button type="button" class="insp-btn play" id="resPlayGlobal">
+                      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                      <span>Play</span>
+                    </button>
+                  </div>
                   <div class="btns">
                     <button type="button" class="ghost" id="mp3">Export MP3</button>
                     <button type="button" class="ghost" id="wav">Export WAV</button>
@@ -1693,13 +1936,13 @@ come back to my street, come back to my voice</textarea>
               </div>
             </div>
 
-            <!-- STICKY UMS CREATE BUTTON -->
-            <div class="ums-cta-bar">
+            <!-- STICKY UMS CREATE BUTTON (Hidden when all engines are OFF) -->
+            <div class="ums-cta-bar" id="createCtaBar">
               <button type="button" class="btn-ums-create" id="go">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
                 <span>Create</span>
               </button>
-              <button type="button" class="ghost" id="cancel" disabled>Cancel</button>
+              <button type="button" class="ghost hide" id="cancel" disabled>Cancel</button>
             </div>
           </div>
 
@@ -1786,7 +2029,16 @@ come back to my street, come back to my voice</textarea>
                 <div class="meta" id="cMeta">Waiting for source audio</div>
               </div>
               <div id="cResult" class="hide">
-                <audio class="player" id="cPlayer" controls preload="none"></audio>
+                <div class="now-play-bridge" style="margin-top:10px">
+                  <div style="min-width:0;flex:1">
+                    <strong id="cResTitle" style="font-size:12.5px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Cover ready</strong>
+                    <span style="font-size:11px;color:var(--muted)">Plays in the bottom studio player</span>
+                  </div>
+                  <button type="button" class="insp-btn play" id="cPlayGlobal">
+                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                    <span>Play</span>
+                  </button>
+                </div>
                 <div class="btns">
                   <button type="button" class="ghost" id="cMp3">Export MP3</button>
                   <button type="button" class="ghost" id="cWav">Export WAV</button>
@@ -1959,56 +2211,87 @@ come back to my street, come back to my voice</textarea>
         </div>
       </section>
 
-      <!-- 5. STUDIO TOOLS & SETTINGS -->
+      <!-- 5. STUDIO TOOLS & SETTINGS (CLEAN 3-TAB LAYOUT) -->
       <section id="view-settings" class="page-pad hide" aria-label="Studio tools and settings">
-        <h2 class="view-title">Models, Engines &amp; Studio Tools</h2>
-        <div class="sub">1-click runtime setup · Apple Silicon memory limits · HuggingFace LoRA adapters</div>
+        <div class="set-head-bar">
+          <div>
+            <h2 class="view-title">Studio Tools &amp; Engines</h2>
+            <div class="sub" style="margin-bottom:0">Manage AI engine power, 1-click setup, LoRA adapters, and Apple Silicon memory</div>
+          </div>
+          <div class="set-tabs" id="settingsTabs" role="tablist" aria-label="Studio tools sections">
+            <button type="button" role="tab" aria-selected="true" class="set-tab on" data-stab="engines">AI Engines</button>
+            <button type="button" role="tab" aria-selected="false" class="set-tab" data-stab="addons">LoRA &amp; Add-ons</button>
+            <button type="button" role="tab" aria-selected="false" class="set-tab" data-stab="runtime">System &amp; Memory</button>
+          </div>
+        </div>
 
         <div class="set-pills" id="envPills"></div>
 
-        <div class="card" style="margin-bottom:18px">
-          <h3>Engines &amp; Dependencies (1-Click Setup)</h3>
-          <div class="sub" style="margin-bottom:12px">Cek komponen yang dibutuhkan. Jika ada yang belum terpasang, klik tombol Install langsung dari sini.</div>
-          <div class="dep-list" id="depList">Loading components...</div>
-          <pre class="log hide" id="setupLog" style="margin-top:12px;max-height:180px"></pre>
+        <!-- TAB 1: UNIFIED AI ENGINES (Power + Install + Custom Plugin Modal Trigger) -->
+        <div id="stab-engines">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+            <span style="font-size:12px;color:var(--muted)">Turn ON an engine to load its UI in Create. Turning ON a new engine automatically turns OFF the previous one to protect 24 GB unified memory.</span>
+            <button type="button" class="ghost" id="btnOpenRegisterModal">+ Add Custom Engine</button>
+          </div>
+          <div class="eng-cards-grid" id="settingsEngineCards">Loading engines...</div>
+          <pre class="log hide" id="setupLog" style="margin-top:14px;max-height:200px"></pre>
         </div>
 
-        <div class="set-grid">
-          <div class="card">
-            <h3>Local Engine &amp; Runtime</h3>
-            <div class="kv" id="env" style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--line)"></div>
-            <label for="sProject" style="margin-top:0">mlx-Yue Project Path<span class="tip" tabindex="0" data-tip="Lokasi folder proyek mlx-Yue lokal yang berisi model, VAE, dan outputs.">?</span></label>
-            <input id="sProject">
-            <div class="meta-grid" style="margin-top:10px">
-              <div>
-                <label for="sFrames" style="margin-top:0">VAE Core Frames<span class="tip" tabindex="0" data-tip="Jumlah frame decoding VAE per batch (128 standar untuk RAM 24GB).">?</span></label>
-                <input id="sFrames" type="number">
+        <!-- TAB 2: LORA ADAPTERS & CORE ADD-ONS (FFmpeg, Demucs, LoRA Patch) -->
+        <div id="stab-addons" class="hide">
+          <div class="set-grid">
+            <div class="card">
+              <h3>LoRA Adapters (YuE2 · HuggingFace)</h3>
+              <div class="sub" style="margin-bottom:12px">Manage fine-tuned LoRA packs in <code>models/loras/</code> for instant use in YuE2 Create.</div>
+              <div id="loraList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;font-size:12px;color:var(--muted)">Loading adapters...</div>
+              <label for="hfLoraRepo" style="margin-top:0">Install LoRA from HuggingFace URL or Repo<span class="tip r" tabindex="0" data-tip="Paste a HuggingFace URL (e.g. https://huggingface.co/utabbatu/hipdut-yue2-lora) to download .safetensors automatically.">?</span></label>
+              <div style="display:flex;gap:8px">
+                <input id="hfLoraRepo" placeholder="https://huggingface.co/utabbatu/hipdut-yue2-lora">
+                <button type="button" class="primary" id="btnInstallLora" style="white-space:nowrap">Download</button>
               </div>
-              <div>
-                <label for="sPrecision" style="margin-top:0">Default Precision<span class="tip r" tabindex="0" data-tip="8bit lebih hemat RAM dan cepat. bf16 dipakai otomatis saat menggunakan AR LoRA.">?</span></label>
-                <select id="sPrecision"><option value="8bit">8bit (fast)</option><option value="bf16">bf16 (full / LoRA)</option></select>
-              </div>
-              <div>
-                <label for="sMem" style="margin-top:0">Memory Budget (GiB)<span class="tip" tabindex="0" data-tip="Batas RAM aman sebelum memory guard melindungi sistem.">?</span></label>
-                <input id="sMem" type="number" step="1" min="8" max="64">
-              </div>
-              <div style="display:flex;align-items:flex-end">
-                <button type="button" class="primary" id="saveCfg" style="width:100%">Save Config</button>
-              </div>
+              <div id="loraInstallStatus" style="font-size:12px;color:var(--muted);margin-top:8px"></div>
             </div>
-            <div id="cfgStatus" style="font-size:12px;color:var(--ok);margin-top:8px"></div>
-          </div>
 
-          <div class="card">
-            <h3>LoRA Adapters (HuggingFace)</h3>
-            <div class="sub" style="margin-bottom:12px">Kelola adapter LoRA YuE2 di <code>models/loras/</code> agar langsung tersedia di Studio Create.</div>
-            <div id="loraList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;font-size:12px;color:var(--muted)">Loading adapters...</div>
-            <label for="hfLoraRepo" style="margin-top:0">Install LoRA dari URL / Repo HuggingFace<span class="tip r" tabindex="0" data-tip="Paste URL HuggingFace (contoh: https://huggingface.co/utabbatu/hipdut-yue2-lora) untuk unduh otomatis.">?</span></label>
-            <div style="display:flex;gap:8px">
-              <input id="hfLoraRepo" placeholder="https://huggingface.co/utabbatu/hipdut-yue2-lora">
-              <button type="button" class="primary" id="btnInstallLora" style="white-space:nowrap">Download</button>
+            <div class="card">
+              <h3>Audio Pipeline &amp; DAW Add-ons</h3>
+              <div class="sub" style="margin-bottom:12px">Shared utilities for WAV/MP3/MP4 mastering, 6-stem separation, and native MLX LoRA loading.</div>
+              <div class="dep-list" id="depList">Loading components...</div>
             </div>
-            <div id="loraInstallStatus" style="font-size:12px;color:var(--muted);margin-top:8px"></div>
+          </div>
+        </div>
+
+        <!-- TAB 3: SYSTEM & MEMORY RUNTIME -->
+        <div id="stab-runtime" class="hide">
+          <div class="set-grid">
+            <div class="card">
+              <h3>Apple Silicon Memory &amp; Paths</h3>
+              <label for="sProject" style="margin-top:0">Studio Workspace &amp; Outputs Path<span class="tip" tabindex="0" data-tip="Folder storing mlx-Yue models and the unified outputs/ song catalog.">?</span></label>
+              <input id="sProject">
+              <div class="meta-grid" style="margin-top:10px">
+                <div>
+                  <label for="sFrames" style="margin-top:0">VAE Core Frames<span class="tip" tabindex="0" data-tip="VAE decoding batch size (128 recommended for 24 GB RAM).">?</span></label>
+                  <input id="sFrames" type="number">
+                </div>
+                <div>
+                  <label for="sPrecision" style="margin-top:0">Default YuE2 Precision<span class="tip r" tabindex="0" data-tip="8bit saves RAM and runs faster. bf16 is used automatically when an AR LoRA is active.">?</span></label>
+                  <select id="sPrecision"><option value="8bit">8bit (fast)</option><option value="bf16">bf16 (full / LoRA)</option></select>
+                </div>
+                <div>
+                  <label for="sMem" style="margin-top:0">Memory Budget (GiB)<span class="tip" tabindex="0" data-tip="Safe unified memory ceiling before the memory guard intervenes.">?</span></label>
+                  <input id="sMem" type="number" step="1" min="8" max="64">
+                </div>
+                <div style="display:flex;align-items:flex-end">
+                  <button type="button" class="primary" id="saveCfg" style="width:100%">Save Config</button>
+                </div>
+              </div>
+              <div id="cfgStatus" style="font-size:12px;color:var(--ok);margin-top:8px"></div>
+            </div>
+
+            <div class="card">
+              <h3>Runtime Diagnostics</h3>
+              <div class="sub" style="margin-bottom:12px">Live paths, memory guard patch, and process ownership status.</div>
+              <div class="kv" id="env"></div>
+            </div>
           </div>
         </div>
       </section>
@@ -2110,7 +2393,16 @@ come back to my street, come back to my voice</textarea>
       <button type="button" class="mini" id="dmReuseCover">Cover</button>
     </div>
     <div id="dmAudioWrap" class="hide" style="margin-bottom:14px">
-      <audio id="dmPlayer" controls preload="none" style="width:100%"></audio>
+      <div class="now-play-bridge">
+        <div style="min-width:0;flex:1">
+          <strong id="dmNowTitle" style="font-size:12.5px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Track Playback</strong>
+          <span id="dmNowSub" style="font-size:11px;color:var(--muted)">Routed to the bottom studio player</span>
+        </div>
+        <button type="button" class="insp-btn play" id="dmPlayGlobal">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span>Play in Studio Player</span>
+        </button>
+      </div>
     </div>
     <div id="dmMetaSection" class="hide">
       <div class="sec-title" style="margin-top:0"><span>Metadata, Notes &amp; Export</span></div>
@@ -2235,6 +2527,61 @@ come back to my street, come back to my voice</textarea>
       <button type="button" class="ghost" id="stemsCancel">Batal</button>
     </div>
     <div id="stemsModalStatus" style="font-size:12px;color:var(--muted);margin-top:8px"></div>
+  </div>
+</div>
+
+<!-- REGISTER CUSTOM ENGINE MODAL -->
+<div class="modal-bg hide" id="registerEngineModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="regModalTitle" style="max-width:540px">
+    <div class="modal-head">
+      <div>
+        <h2 id="regModalTitle">Add Custom AI Audio Engine</h2>
+        <div class="modal-sub">Creates engines/&lt;id&gt;/manifest.json with zero core code changes</div>
+      </div>
+      <button type="button" class="mini" id="regModalClose">Close</button>
+    </div>
+    <div class="meta-grid">
+      <div>
+        <label for="regEngId" style="margin-top:0">Engine ID (folder slug)</label>
+        <input id="regEngId" placeholder="ace_step">
+      </div>
+      <div>
+        <label for="regEngName" style="margin-top:0">Display Name</label>
+        <input id="regEngName" placeholder="ACE-Step 1.5 · Local">
+      </div>
+      <div>
+        <label for="regEngDriver" style="margin-top:0">Driver Type</label>
+        <select id="regEngDriver">
+          <option value="generic_cli">CLI Process (oneshot · 0 GB idle)</option>
+          <option value="generic_http">HTTP Service Daemon (managed lifecycle)</option>
+        </select>
+      </div>
+      <div>
+        <label for="regEngRam" style="margin-top:0">Estimated Peak RAM (GB)</label>
+        <input id="regEngRam" type="number" step="0.5" min="1" max="64" value="8">
+      </div>
+      <div class="full" id="regCliWrap">
+        <label for="regEngBinary" style="margin-top:0">CLI Binary Path or Command</label>
+        <input id="regEngBinary" placeholder="/opt/homebrew/bin/my-music-cli">
+      </div>
+      <div class="full hide" id="regHttpWrap">
+        <div class="meta-grid" style="margin-bottom:0">
+          <div>
+            <label for="regEngUrl" style="margin-top:0">HTTP Base URL</label>
+            <input id="regEngUrl" placeholder="http://127.0.0.1:9880">
+          </div>
+          <div>
+            <label for="regEngStartCmd" style="margin-top:0">Daemon Start Command</label>
+            <input id="regEngStartCmd" placeholder="python3 -m my_engine.serve --port 9880">
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="btns" style="margin-top:14px;align-items:center">
+      <button type="button" class="primary" id="btnRegisterEngine">Register Engine Plugin</button>
+      <button type="button" class="ghost" id="regModalCancel">Cancel</button>
+      <span id="regEngStatus" style="font-size:12px;color:var(--muted)"></span>
+    </div>
   </div>
 </div>
 
@@ -2401,6 +2748,7 @@ function switchView(view, push = true) {
   if (view === "create" || view === "library") loadLibrary();
   if (view === "editor" && window.loadEditor) window.loadEditor();
   if (view === "settings") loadSettings();
+  if (view === "create" || view === "settings") loadEngines();
 }
 [$("nav"), $("mobNav")].filter(Boolean).forEach(navEl => navEl.addEventListener("click", (e) => {
   const link = e.target.closest("a[data-view]");
@@ -2409,6 +2757,401 @@ function switchView(view, push = true) {
   switchView(link.dataset.view, true);
 }));
 window.addEventListener("popstate", () => switchView(viewFromPath(window.location.pathname), false));
+
+/* ---------- Multi-Engine Plugin State, Power Switchboard & Dynamic Schema UI ---------- */
+let engineCatalog = [];
+let activeEngineId = null;
+let currentRenderedEngineId = "__uninit__";
+let engineTogglingId = null;
+
+function getActiveEngineObj() {
+  return engineCatalog.find(e => e.id === activeEngineId && e.power === "on") || null;
+}
+
+function draftKey(eid) {
+  return "ams_draft_" + (eid || "default");
+}
+
+function saveCurrentEngineDraft() {
+  if (!currentRenderedEngineId || currentRenderedEngineId === "__uninit__" || currentRenderedEngineId === "__off__") return;
+  const eng = engineCatalog.find(e => e.id === currentRenderedEngineId);
+  if (!eng) return;
+  const params = readDynamicEngineParams(eng);
+  const draft = {
+    style: $("style") ? $("style").value : "",
+    lyrics: $("lyrics") ? $("lyrics").value : "",
+    instrumental: $("instrumental") ? $("instrumental").checked : false,
+    seed: $("seed") ? $("seed").value : "0",
+    params,
+  };
+  try { localStorage.setItem(draftKey(eng.id), JSON.stringify(draft)); } catch (_) {}
+}
+
+function readDynamicEngineParams(eng) {
+  const out = {};
+  const fields = (eng && eng.ui_schema && eng.ui_schema.fields) || [];
+  fields.forEach(f => {
+    const el = $("dyn_" + f.key);
+    if (!el) return;
+    if (f.type === "checkbox") out[f.key] = !!el.checked;
+    else out[f.key] = el.value;
+  });
+  return out;
+}
+
+function renderEngineSwitchboards() {
+  /* 1. Sleek 1-Row Create Engine Strip */
+  const sel = $("createEngineSelect");
+  const pwrBtn = $("createEnginePowerBtn");
+  const pwrDot = $("createEnginePowerDot");
+  const pwrLbl = $("createEnginePowerLabel");
+  const active = getActiveEngineObj();
+
+  if (sel && engineCatalog.length) {
+    const prevVal = sel.value;
+    const chosenId = active ? active.id : (engineCatalog.some(e => e.id === prevVal) ? prevVal : engineCatalog[0].id);
+    sel.innerHTML = engineCatalog.map(e => {
+      const stateTag = !e.installed ? "Needs Setup" : (e.power === "on" ? "ON" : "OFF");
+      return `<option value="${escHtml(e.id)}" ${e.id === chosenId ? "selected" : ""}>${escHtml(e.name)} (${stateTag})</option>`;
+    }).join("");
+
+    const selectedEng = engineCatalog.find(e => e.id === sel.value) || engineCatalog[0];
+    if (pwrBtn && selectedEng) {
+      const isOn = selectedEng.power === "on";
+      const isBusy = engineTogglingId === selectedEng.id || selectedEng.power === "starting" || selectedEng.power === "stopping";
+      pwrBtn.disabled = isBusy;
+      pwrBtn.classList.toggle("on", isOn && selectedEng.installed);
+      pwrBtn.setAttribute("aria-pressed", isOn ? "true" : "false");
+      if (!selectedEng.installed) {
+        pwrDot.className = "dot warn";
+        pwrLbl.textContent = "Setup";
+        pwrBtn.setAttribute("aria-label", `Install ${selectedEng.name}`);
+      } else {
+        pwrDot.className = "dot " + (isOn ? "ok" : "");
+        pwrLbl.textContent = isBusy ? (isOn ? "Stopping..." : "Starting...") : (isOn ? "ON" : "OFF");
+        pwrBtn.setAttribute("aria-label", isOn ? `Turn off ${selectedEng.name}` : `Turn on ${selectedEng.name}`);
+      }
+      pwrBtn.onclick = () => {
+        const cur = engineCatalog.find(e => e.id === sel.value);
+        if (!cur) return;
+        if (!cur.installed) {
+          switchView("settings", true);
+          switchSettingsTab("engines");
+          return;
+        }
+        toggleEnginePower(cur.id);
+      };
+    }
+
+    sel.onchange = () => {
+      const nextEng = engineCatalog.find(e => e.id === sel.value);
+      if (!nextEng) return;
+      if (nextEng.installed && nextEng.power !== "on") {
+        /* Picking another installed engine from the dropdown powers it ON right away */
+        toggleEnginePower(nextEng.id);
+      } else {
+        renderEngineSwitchboards();
+      }
+    };
+  }
+
+  /* 2. Quick Power-On Pills inside Standby Stage (when all engines are OFF) */
+  const idlePills = $("idleQuickEngines");
+  if (idlePills) {
+    idlePills.innerHTML = engineCatalog.map(e => {
+      const isBusy = engineTogglingId === e.id;
+      if (e.installed) {
+        return `<button type="button" class="primary" data-idle-on="${escHtml(e.id)}" ${isBusy ? "disabled" : ""}>${isBusy ? "Starting..." : `Power ON ${escHtml(e.short_name)}`}</button>`;
+      }
+      return `<button type="button" class="ghost" data-idle-setup="${escHtml(e.id)}">Install ${escHtml(e.short_name)}</button>`;
+    }).join("");
+    idlePills.querySelectorAll("[data-idle-on]").forEach(b => {
+      b.onclick = () => toggleEnginePower(b.dataset.idleOn);
+    });
+    idlePills.querySelectorAll("[data-idle-setup]").forEach(b => {
+      b.onclick = () => { switchView("settings", true); switchSettingsTab("engines"); };
+    });
+  }
+
+  /* 3. Unified AI Engine Cards in Studio Tools (/settings -> Tab 1) */
+  const grid = $("settingsEngineCards");
+  if (grid) {
+    if (!engineCatalog.length) {
+      grid.innerHTML = `<div class="empty">No engine plugins found in <code>engines/</code>.</div>`;
+    } else {
+      const activeSetupJob = window.__setupStatus?.active_job;
+      grid.innerHTML = engineCatalog.map(e => {
+        const isOn = e.power === "on";
+        const isBusy = engineTogglingId === e.id || e.power === "starting" || e.power === "stopping";
+        const ramTxt = e.ram_estimate_gb ? `~${e.ram_estimate_gb} GB peak` : "Local";
+        const idleTxt = e.execution_mode === "oneshot" ? "0 GB idle" : `${e.idle_ram_gb || 4} GB daemon`;
+        const canDelete = !["yue2", "ace_flash"].includes(e.id);
+        const caps = (e.capabilities || []).slice(0, 6);
+        const lic = e.license || {};
+        return `
+          <div class="eng-card ${isOn ? "on" : ""}">
+            <div class="eng-card-top">
+              <div style="min-width:0;flex:1">
+                <h3 class="eng-card-title" style="text-transform:none;letter-spacing:-0.01em;color:var(--text)">${escHtml(e.name)}</h3>
+                <div class="eng-card-vendor">${escHtml(e.vendor || "Local Plugin")} · ${escHtml(ramTxt)} · ${escHtml(idleTxt)}</div>
+              </div>
+              <span class="engine-pill ${isOn ? "" : (e.installed ? "off" : "bad")}">
+                <span class="dot ${isOn ? "ok" : (e.installed ? "" : "bad")}" style="margin-right:2px"></span>
+                ${isOn ? "ACTIVE" : (e.installed ? "STANDBY" : "NOT INSTALLED")}
+              </span>
+            </div>
+            <p class="eng-card-desc">${escHtml(e.description || e.tagline || "Local AI audio generation engine.")}</p>
+            ${caps.length ? `<div class="eng-cap-chips">${caps.map(c => `<span class="eng-cap">${escHtml(c.replace(/_/g, " "))}</span>`).join("")}</div>` : ""}
+            ${lic.attribution_url && lic.attribution_label
+              ? `<div style="font-size:11px;color:var(--muted)">Attribution: <a href="${escHtml(lic.attribution_url)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-weight:600">${escHtml(lic.attribution_label)}</a></div>`
+              : ""}
+            <div class="eng-card-foot">
+              <span style="font-size:11px;color:var(--muted)">${e.installed ? "Installed on disk" : (e.can_install ? "1-click installer available" : "Manual binary path")}</span>
+              <div style="display:flex;align-items:center;gap:6px">
+                ${!e.installed && e.can_install
+                  ? `<button type="button" class="primary" style="padding:6px 12px;font-size:12px" data-card-install="${escHtml(e.id)}" ${activeSetupJob ? "disabled" : ""}>Install ${escHtml(e.short_name)}</button>`
+                  : ""}
+                ${e.installed ? `<button type="button"
+                  class="eng-pwr-btn ${isOn ? "on" : ""}"
+                  data-eng-toggle="${escHtml(e.id)}"
+                  aria-pressed="${isOn ? "true" : "false"}"
+                  aria-label="${isOn ? `Turn off ${escHtml(e.name)}` : `Turn on ${escHtml(e.name)}`}"
+                  ${isBusy ? "disabled" : ""}>
+                  <span class="dot ${isOn ? "ok" : ""}" style="margin:0;width:6px;height:6px"></span>
+                  <span>${isBusy ? (isOn ? "Stopping..." : "Starting...") : (isOn ? "Power ON" : "Power OFF")}</span>
+                </button>` : ""}
+                ${canDelete ? `<button type="button" class="mini danger" data-eng-del="${escHtml(e.id)}">Remove</button>` : ""}
+              </div>
+            </div>
+          </div>`;
+      }).join("");
+
+      grid.querySelectorAll("[data-eng-toggle]").forEach(btn => {
+        btn.onclick = () => toggleEnginePower(btn.dataset.engToggle);
+      });
+      grid.querySelectorAll("[data-card-install]").forEach(btn => {
+        btn.onclick = () => triggerSetupInstall(btn.dataset.cardInstall);
+      });
+      grid.querySelectorAll("[data-eng-del]").forEach(btn => {
+        btn.onclick = async () => {
+          const eid = btn.dataset.engDel;
+          if (btn.dataset.c !== "1") {
+            btn.dataset.c = "1"; btn.textContent = "Confirm?";
+            setTimeout(() => { if (btn.isConnected) { btn.dataset.c = ""; btn.textContent = "Remove"; } }, 2500);
+            return;
+          }
+          try {
+            const snap = await api(`/api/engines/${encodeURIComponent(eid)}`, { method: "DELETE" });
+            applyEngineSnapshot(snap);
+          } catch (err) { alert(err.message); }
+        };
+      });
+    }
+  }
+}
+
+function renderActiveEngineWorkspace() {
+  const active = getActiveEngineObj();
+  const badge = $("createEngineBadge");
+
+  if (!active) {
+    if (currentRenderedEngineId !== "__off__") {
+      saveCurrentEngineDraft();
+      currentRenderedEngineId = "__off__";
+    }
+    if ($("createEngineTagline")) $("createEngineTagline").textContent = "Standby · 0 GB unified memory used";
+    if (badge) {
+      badge.className = "engine-pill off";
+      badge.innerHTML = `<span class="dot" style="margin-right:2px"></span>Standby · 0 GB`;
+    }
+    if ($("createIdleNotice")) $("createIdleNotice").classList.remove("hide");
+    if ($("createActiveForm")) $("createActiveForm").classList.add("hide");
+    if ($("engineAttributionBar")) $("engineAttributionBar").classList.add("hide");
+    if ($("createCtaBar")) $("createCtaBar").classList.add("hide");
+    if ($("createStatusBox") && !activeJob) $("createStatusBox").classList.add("hide");
+    checkSetupBanner();
+    return;
+  }
+
+  if ($("createIdleNotice")) $("createIdleNotice").classList.add("hide");
+  if ($("createActiveForm")) $("createActiveForm").classList.remove("hide");
+  if ($("createCtaBar")) $("createCtaBar").classList.remove("hide");
+  if ($("go") && !activeJob) {
+    $("go").disabled = false;
+    $("go").querySelector("span").textContent = `Create with ${active.short_name}`;
+  }
+
+  const ready = !!active.installed;
+  if (badge) {
+    badge.className = "engine-pill" + (ready ? "" : " bad");
+    badge.innerHTML = `<span class="dot ${ready ? "ok" : "bad"}" style="margin-right:2px"></span>${escHtml(active.short_name)} · ${ready ? "ON" : "Setup needed"}`;
+  }
+  if ($("createEngineTagline")) {
+    $("createEngineTagline").textContent = active.tagline || `${active.name} · 48 kHz track`;
+  }
+
+  /* License attribution bar (e.g. ACE Music Community License requires clickable "ACE Music" -> https://acemusic.ai) */
+  const lic = active.license || {};
+  const attrBar = $("engineAttributionBar");
+  if (attrBar) {
+    if (lic.attribution_url && lic.attribution_label) {
+      attrBar.classList.remove("hide");
+      attrBar.innerHTML = `
+        <span>Powered by <a href="${escHtml(lic.attribution_url)}" target="_blank" rel="noopener noreferrer">${escHtml(lic.attribution_label)}</a> (${escHtml(lic.name || "Community License")})</span>
+        ${lic.repo_url ? `<a href="${escHtml(lic.repo_url)}" target="_blank" rel="noopener noreferrer">Model Card</a>` : ""}`;
+    } else {
+      attrBar.classList.add("hide");
+      attrBar.innerHTML = "";
+    }
+  }
+
+  /* Capability-driven tabs & visibility */
+  const caps = new Set(active.capabilities || []);
+  const hasCover = caps.has("cover");
+  if ($("segTabCover")) {
+    $("segTabCover").classList.toggle("hide", !hasCover);
+  }
+  if ($("createModeTabs")) {
+    $("createModeTabs").style.gridTemplateColumns = hasCover ? "repeat(3, 1fr)" : "repeat(2, 1fr)";
+  }
+  document.querySelectorAll('#nav a[data-view="cover"], #mobNav a[data-view="cover"]').forEach(a => {
+    a.classList.toggle("hide", !hasCover);
+  });
+  const mobNav = $("mobNav");
+  if (mobNav) {
+    mobNav.style.gridTemplateColumns = hasCover ? "repeat(5, 1fr)" : "repeat(4, 1fr)";
+  }
+
+  if ($("lyricsCard")) {
+    $("lyricsCard").classList.toggle("hide", !caps.has("lyrics") && !caps.has("instrumental"));
+  }
+  if ($("loraFieldsWrap")) {
+    $("loraFieldsWrap").classList.toggle("hide", !caps.has("lora"));
+  }
+  if ($("advBoxTitle")) {
+    $("advBoxTitle").textContent = `${active.short_name} Parameters`;
+  }
+
+  /* Only rebuild form inputs when active engine actually changed so user typing is never clobbered */
+  if (currentRenderedEngineId !== active.id) {
+    saveCurrentEngineDraft();
+    currentRenderedEngineId = active.id;
+
+    const schema = active.ui_schema || {};
+    if ($("styleBoxLabel")) $("styleBoxLabel").textContent = schema.style_label || "Style";
+    if ($("styleFieldHint")) $("styleFieldHint").textContent = schema.style_hint || "Describe genre, mood, voice, instruments, and tempo.";
+    if ($("style") && schema.style_placeholder) $("style").placeholder = schema.style_placeholder;
+
+    /* Render dynamic engine-specific fields */
+    const dynWrap = $("dynamicSchemaFields");
+    const fields = schema.fields || [];
+    if (dynWrap) {
+      dynWrap.classList.toggle("hide", fields.length === 0);
+      dynWrap.innerHTML = fields.map((f, idx) => {
+        const fid = "dyn_" + escHtml(f.key);
+        const tipHtml = f.tip ? `<span class="tip ${idx % 2 === 1 ? "r" : ""}" tabindex="0" data-tip="${escHtml(f.tip)}">?</span>` : "";
+        if (f.type === "select") {
+          const opts = (f.options || []).map(o =>
+            `<option value="${escHtml(o.value)}" ${String(o.value) === String(f.default ?? "") ? "selected" : ""}>${escHtml(o.label)}</option>`
+          ).join("");
+          return `<div><label for="${fid}" style="margin-top:0">${escHtml(f.label)}${tipHtml}</label><select id="${fid}">${opts}</select></div>`;
+        }
+        if (f.type === "checkbox") {
+          return `<div class="full"><label for="${fid}" style="margin:0;display:flex;align-items:center;gap:8px"><input id="${fid}" type="checkbox" ${f.default ? "checked" : ""} style="width:auto;margin:0"><span>${escHtml(f.label)}${tipHtml}</span></label></div>`;
+        }
+        const inType = f.type === "number" ? "number" : "text";
+        const minAttr = f.min !== undefined ? ` min="${f.min}"` : "";
+        const maxAttr = f.max !== undefined ? ` max="${f.max}"` : "";
+        const phAttr = f.placeholder ? ` placeholder="${escHtml(f.placeholder)}"` : "";
+        return `<div><label for="${fid}" style="margin-top:0">${escHtml(f.label)}${tipHtml}</label><input id="${fid}" type="${inType}" value="${escHtml(f.default ?? "")}"${minAttr}${maxAttr}${phAttr}></div>`;
+      }).join("");
+    }
+
+    /* Restore saved draft for this engine (or apply its default_style) */
+    let draft = null;
+    try { draft = JSON.parse(localStorage.getItem(draftKey(active.id)) || "null"); } catch (_) {}
+    if (draft) {
+      if ($("style") && draft.style !== undefined) $("style").value = draft.style;
+      if ($("lyrics") && draft.lyrics !== undefined) $("lyrics").value = draft.lyrics;
+      if ($("instrumental") && draft.instrumental !== undefined) {
+        $("instrumental").checked = !!draft.instrumental;
+        $("instrumental").onchange();
+      }
+      if ($("seed") && draft.seed !== undefined) $("seed").value = draft.seed;
+      if (draft.params && typeof draft.params === "object") {
+        fields.forEach(f => {
+          const el = $("dyn_" + f.key);
+          if (!el || draft.params[f.key] === undefined) return;
+          if (f.type === "checkbox") el.checked = !!draft.params[f.key];
+          else el.value = draft.params[f.key];
+        });
+      }
+    } else if ($("style") && schema.default_style) {
+      $("style").value = schema.default_style;
+    }
+    stylePresetIdx = 0;
+  }
+  checkSetupBanner();
+}
+
+function applyEngineSnapshot(snap) {
+  if (!snap) return;
+  engineCatalog = snap.engines || [];
+  activeEngineId = snap.active_engine || null;
+  renderEngineSwitchboards();
+  renderActiveEngineWorkspace();
+  if ($("envPills") && !$("view-settings").classList.contains("hide")) {
+    const h = window.__health || {};
+    const engPills = engineCatalog.map(e =>
+      `<span class="set-pill"><span class="dot ${e.power === "on" ? "ok" : (e.installed ? "warn" : "bad")}"></span>${escHtml(e.short_name)}: ${e.power.toUpperCase()}</span>`
+    ).join("");
+    $("envPills").innerHTML = `
+      ${engPills}
+      <span class="set-pill"><span class="dot ${h.ffmpeg_ok ? "ok" : "bad"}"></span>FFmpeg</span>
+      <span class="set-pill"><span class="dot ${h.demucs_ok ? "ok" : "warn"}"></span>Demucs Stems</span>
+      <span class="set-pill"><span class="dot ok"></span>Disk Free: ${h.disk_free_gb ?? "?"} GB</span>
+      <span class="set-pill"><span class="dot ${h.power?.ac ? "ok" : "warn"}"></span>${escHtml(h.power?.detail || "Power")}</span>
+    `;
+    const actObj = getActiveEngineObj();
+    if ($("envActiveEngine")) {
+      $("envActiveEngine").innerHTML = `<span class="dot ${actObj ? "ok" : ""}"></span>${escHtml(actObj ? `${actObj.short_name} (ON)` : "Standby · 0 GB Idle")}`;
+    }
+  }
+}
+
+async function loadEngines() {
+  try {
+    const snap = await api("/api/engines");
+    applyEngineSnapshot(snap);
+  } catch (_) {}
+}
+
+async function toggleEnginePower(engineId) {
+  const target = engineCatalog.find(e => e.id === engineId);
+  if (!target) return;
+  const turnOn = target.power !== "on";
+  saveCurrentEngineDraft();
+  engineTogglingId = engineId;
+  renderEngineSwitchboards();
+  try {
+    const snap = await api(`/api/engines/${encodeURIComponent(engineId)}/toggle`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ on: turnOn }),
+    });
+    engineTogglingId = null;
+    applyEngineSnapshot(snap);
+    loadHealth();
+  } catch (err) {
+    engineTogglingId = null;
+    renderEngineSwitchboards();
+    if ($("phase")) $("phase").textContent = "engine notice";
+    if ($("jobmeta")) $("jobmeta").textContent = err.message || String(err);
+    alert(err.message || String(err));
+  }
+}
+
+if ($("btnManageEngines")) $("btnManageEngines").onclick = () => switchView("settings", true);
 
 /* Segmented Studio / Cover / Simple Switcher */
 document.querySelectorAll(".seg-tab").forEach(tab => tab.onclick = () => {
@@ -2431,12 +3174,8 @@ async function loadHealth() {
   try {
     const h = await api("/api/health");
     window.__health = h;
-    const ok = h.cli_ok && h.models_ok && h.vae_ok;
-    const badge = $("createEngineBadge");
-    if (badge) {
-      badge.className = "engine-pill" + (ok ? "" : " bad");
-      badge.innerHTML = `<span class="dot ${ok ? "ok" : "bad"}" style="margin-right:2px"></span>${ok ? "Engine ready" : "Setup needed"}`;
-    }
+    const isOff = !h.active_engine;
+    const ok = !isOff && !!h.active_engine_ready;
     const cpuPct = h.cpu_pct ?? 0;
     const ramUsed = h.ram_used_gb ?? 0;
     const ramTot = h.ram_total_gb || 24;
@@ -2445,13 +3184,20 @@ async function loadHealth() {
     const diskTot = h.disk_total_gb || 500;
     const diskPct = Math.min(100, Math.round((diskUsed / diskTot) * 100));
     const chipLabel = (h.chip || "Apple Silicon").replace("Apple ", "");
-    if ($("mobHwText")) $("mobHwText").textContent = `${chipLabel} · ${ramUsed}G`;
-    if ($("mobHwDot")) $("mobHwDot").className = "dot " + (ok ? "ok" : "bad");
+    const activeLabel = isOff ? "Engines OFF" : `${h.active_engine_name || h.active_engine} ON`;
+    if ($("mobHwText")) $("mobHwText").textContent = `${activeLabel} · ${ramUsed}G`;
+    if ($("mobHwDot")) $("mobHwDot").className = "dot " + (isOff ? "" : (ok ? "ok" : "bad"));
+
+    const engRowsHtml = (h.engines || []).map(e => {
+      const dotCls = e.power === "on" ? (e.installed ? "ok" : "warn") : "";
+      const stateWord = e.power === "on" ? "ON" : "OFF";
+      return `<div><span class="dot ${dotCls}"></span>${escHtml(e.short_name)}: <strong>${stateWord}</strong>${!e.installed ? " (uninstalled)" : ""}</div>`;
+    }).join("");
 
     $("health").innerHTML = `
       <div class="hw-head">
-        <span title="${escHtml(h.chip || "Apple Silicon")}"><span class="dot ${ok ? "ok" : "bad"}"></span>${escHtml(chipLabel)}</span>
-        <span style="color:var(--muted);font-weight:500">${h.config?.precision || "8bit"}</span>
+        <span title="${escHtml(h.chip || "Apple Silicon")}"><span class="dot ${isOff ? "" : (ok ? "ok" : "bad")}"></span>${escHtml(chipLabel)}</span>
+        <span style="color:var(--muted);font-weight:600">${escHtml(isOff ? "0 GB Idle" : (h.active_engine_name || "ON"))}</span>
       </div>
       <div class="hw-meter">
         <div class="hw-meter-top"><span>CPU</span><strong>${cpuPct}%</strong></div>
@@ -2466,7 +3212,7 @@ async function loadHealth() {
         <div class="hw-track"><div class="hw-fill" style="width:${diskPct}%"></div></div>
       </div>
       <div class="hw-list">
-        <div><span class="dot ${ok ? "ok" : "bad"}"></span>${ok ? "YuE2 engine ready" : "YuE2 weights missing"}</div>
+        ${engRowsHtml}
         <div><span class="dot ${h.demucs_ok ? "ok" : "warn"}"></span>${h.demucs_ok ? "Demucs stems ready" : "Demucs optional"}</div>
         <div><span class="dot ${h.power?.ac === true ? "ok" : "warn"}"></span>${h.power?.ac === true ? "AC power connected" : "Running on battery"}</div>
       </div>`;
@@ -2512,6 +3258,8 @@ window.pauseGlobalPlayer = () => {
 
 function playInGlobal(songObj, toggleIfSame = true) {
   if (!songObj || !songObj.audio) return;
+  if (window.pauseDawEditor) window.pauseDawEditor();
+  if ($("twPreviewPlayer") && !$("twPreviewPlayer").paused) $("twPreviewPlayer").pause();
   if (gpCurrentSong && gpCurrentSong.name === songObj.name && toggleIfSame) {
     if (gpAudio.paused) gpAudio.play().catch(() => {});
     else gpAudio.pause();
@@ -2522,8 +3270,37 @@ function playInGlobal(songObj, toggleIfSame = true) {
   renderFeed();
 }
 
-gpAudio.onplay = () => { $("gpPlayIcon").innerHTML = PAUSE_SVG; renderFeedPlayState(); };
-gpAudio.onpause = () => { $("gpPlayIcon").innerHTML = PLAY_SVG; renderFeedPlayState(); };
+let dmCurrentSong = null;
+let resCreatedSong = null;
+let coverCreatedSong = null;
+
+function syncBridgePlayButtons() {
+  const syncBtn = (btn, songRef, playLabel = "Play", pauseLabel = "Pause") => {
+    if (!btn || !songRef) return;
+    const playing = gpCurrentSong && gpCurrentSong.name === songRef.name && !gpAudio.paused;
+    btn.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${playing ? PAUSE_SVG : PLAY_SVG}</svg><span>${playing ? pauseLabel : playLabel}</span>`;
+  };
+  syncBtn($("dmPlayGlobal"), dmCurrentSong, "Play in Studio Player", "Pause");
+  syncBtn($("resPlayGlobal"), resCreatedSong, "Play", "Pause");
+  syncBtn($("cPlayGlobal"), coverCreatedSong, "Play", "Pause");
+  if (inspectedSongName && !$("inspectorPane").classList.contains("hide") && $("inspPlay")) {
+    const curInsp = libSongs.find(x => x.name === inspectedSongName);
+    syncBtn($("inspPlay"), curInsp, "Play", "Pause");
+  }
+}
+
+gpAudio.onplay = () => {
+  if (window.pauseDawEditor) window.pauseDawEditor();
+  if ($("twPreviewPlayer") && !$("twPreviewPlayer").paused) $("twPreviewPlayer").pause();
+  $("gpPlayIcon").innerHTML = PAUSE_SVG;
+  renderFeedPlayState();
+  syncBridgePlayButtons();
+};
+gpAudio.onpause = () => {
+  $("gpPlayIcon").innerHTML = PLAY_SVG;
+  renderFeedPlayState();
+  syncBridgePlayButtons();
+};
 gpAudio.ontimeupdate = () => {
   $("gpCur").textContent = fmtTime(gpAudio.currentTime);
   if (gpAudio.duration) {
@@ -2607,7 +3384,7 @@ function renderFeedPlayState() {
 }
 
 /* ---------- Create Tools & Presets ---------- */
-const STYLE_PRESETS = [
+const FALLBACK_STYLE_PRESETS = [
   "Indonesian Indie Folk, warm intimate male solo vocal, fingerpicked acoustic guitar, organic double bass, gentle cajon groove, subtle mellow trumpet, nostalgic 88 BPM",
   "Indonesian Hipdut Koplo, energetic female lead vocal, syncopated kendang koplo groove, punchy 808 hip-hop bass, catchy synth lead, party vibe 128 BPM",
   "Vintage jazz swing, sultry female crooner, upright bass, brushed drums, muted trumpet, smoky club piano, 104 BPM",
@@ -2616,8 +3393,11 @@ const STYLE_PRESETS = [
 ];
 let stylePresetIdx = 0;
 $("btnCycleStyle").onclick = () => {
-  $("style").value = STYLE_PRESETS[stylePresetIdx % STYLE_PRESETS.length];
+  const active = getActiveEngineObj();
+  const presets = (active && active.presets && active.presets.length) ? active.presets : FALLBACK_STYLE_PRESETS;
+  $("style").value = presets[stylePresetIdx % presets.length];
   stylePresetIdx += 1;
+  saveCurrentEngineDraft();
 };
 $("btnCopyStyle").onclick = () => navigator.clipboard?.writeText($("style").value);
 $("btnResetStyle").onclick = () => { $("style").value = ""; $("style").focus(); };
@@ -2654,9 +3434,19 @@ $("lyricsModal").onclick = (e) => { if (e.target === $("lyricsModal")) $("lyrMod
 
 /* ---------- Create Execution ---------- */
 let activeJob = null, pollTimer = null;
+if ($("dismissStatusBtn")) {
+  $("dismissStatusBtn").onclick = () => {
+    if (!activeJob) $("createStatusBox").classList.add("hide");
+  };
+}
 function watch(jobId, ui) {
   activeJob = jobId;
-  ui.cancel.disabled = false; ui.go.disabled = true;
+  if ($("createStatusBox")) $("createStatusBox").classList.remove("hide");
+  if ($("dismissStatusBtn")) $("dismissStatusBtn").classList.add("hide");
+  ui.result.classList.add("hide");
+  ui.cancel.classList.remove("hide");
+  ui.cancel.disabled = false;
+  ui.go.disabled = true;
   const tick = async () => {
     let job;
     try { job = await api("/api/jobs/" + jobId); } catch (e) { return; }
@@ -2677,11 +3467,14 @@ function watch(jobId, ui) {
     if (job.state === "running" || job.state === "queued") {
       pollTimer = setTimeout(tick, 1500);
     } else {
-      ui.cancel.disabled = true; ui.go.disabled = false;
+      activeJob = null;
+      ui.cancel.disabled = true;
+      ui.cancel.classList.add("hide");
+      ui.go.disabled = false;
+      if ($("dismissStatusBtn")) $("dismissStatusBtn").classList.remove("hide");
       if (job.state === "done" && job.result && job.result.audio) {
         ui.phase.textContent = "done";
         ui.result.classList.remove("hide");
-        ui.player.src = job.result.audio_url || `/files/outputs/${job.output_name}/audio.flac`;
         ui.findr.onclick = () => api(`/api/library/${encodeURIComponent(job.output_name)}/reveal`, { method: "POST" });
         ui.mp3.onclick = async () => {
           const r = await api(`/api/library/${encodeURIComponent(job.output_name)}/mp3`, { method: "POST" });
@@ -2714,8 +3507,18 @@ function watch(jobId, ui) {
           };
         }
         await loadLibrary();
-        const created = libSongs.find(x => x.name === job.output_name);
-        if (created) inspectTrack(created);
+        const created = libSongs.find(x => x.name === job.output_name) || {
+          name: job.output_name,
+          audio: job.result.audio_url || `/files/outputs/${job.output_name}/audio.flac`,
+          audio_seconds: job.result.audio_seconds,
+          meta: { title: $("cInTitle").value.trim() || job.output_name },
+        };
+        resCreatedSong = created;
+        if ($("resTrackTitle")) $("resTrackTitle").textContent = created.meta?.title || created.name;
+        if ($("resPlayGlobal")) $("resPlayGlobal").onclick = () => playInGlobal(resCreatedSong, true);
+        playInGlobal(created, false);
+        inspectTrack(created);
+        syncBridgePlayButtons();
       } else if (job.state === "failed") {
         ui.phase.textContent = "error";
         ui.meta.textContent = job.error || "Generation failed";
@@ -2739,6 +3542,11 @@ $("instrumental").onchange = () => {
 };
 $("go").onclick = async () => {
   try {
+    const active = getActiveEngineObj();
+    if (!active) {
+      throw new Error("Semua engine AI sedang OFF. Hidupkan salah satu engine di atas terlebih dahulu.");
+    }
+    saveCurrentEngineDraft();
     const meta = {};
     if ($("cInTitle").value.trim()) meta.title = $("cInTitle").value.trim();
     if ($("cInArtist").value.trim()) meta.artist = $("cInArtist").value.trim();
@@ -2749,21 +3557,33 @@ $("go").onclick = async () => {
     if ($("cInYear").value.trim()) meta.year = $("cInYear").value.trim();
     if ($("cInNotes").value.trim()) meta.notes = $("cInNotes").value.trim();
     const instrumental = $("instrumental").checked;
+    const engineParams = readDynamicEngineParams(active);
+    const caps = new Set(active.capabilities || []);
     const body = {
-      style: $("style").value, lyrics: instrumental ? "" : $("lyrics").value, mode: $("mode").value,
-      steps: parseInt($("steps").value, 10), seed: parseInt($("seed").value || "0", 10),
+      engine: active.id,
+      style: $("style").value,
+      lyrics: instrumental ? "" : $("lyrics").value,
+      seed: parseInt($("seed").value || "0", 10),
       instrumental,
-      lora: $("loraSelect").value || "",
-      lora_scale: parseFloat($("loraScale").value || "1.0"),
+      engine_params: engineParams,
+      mode: engineParams.mode || "full",
+      steps: engineParams.steps ? parseInt(engineParams.steps, 10) : 32,
+      lora: caps.has("lora") && $("loraSelect") ? ($("loraSelect").value || "") : "",
+      lora_scale: caps.has("lora") && $("loraScale") ? parseFloat($("loraScale").value || "1.0") : 1.0,
       meta,
     };
     const { job } = await api("/api/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     watch(job.id, {
       go: $("go"), cancel: $("cancel"), bar: $("bar"), pct: $("pct"), phase: $("phase"),
-      meta: $("jobmeta"), log: $("log"), result: $("result"), player: $("player"),
+      meta: $("jobmeta"), log: $("log"), result: $("result"),
       mp3: $("mp3"), wav: $("wav"), mp4: $("mp4"), findr: $("findr"), showabc: $("showabc"),
     });
-  } catch (e) { $("phase").textContent = "error"; $("jobmeta").textContent = e.message; }
+  } catch (e) {
+    if ($("createStatusBox")) $("createStatusBox").classList.remove("hide");
+    if ($("dismissStatusBtn")) $("dismissStatusBtn").classList.remove("hide");
+    $("phase").textContent = "error";
+    $("jobmeta").textContent = e.message;
+  }
 };
 $("cancel").onclick = async () => { if (activeJob) await api(`/api/jobs/${activeJob}/cancel`, { method: "POST" }); };
 $("dice").onclick = () => { $("seed").value = Math.floor(Math.random() * 9000000); };
@@ -2816,14 +3636,11 @@ $("cGo").onclick = async () => {
         mode: $("cMode").value, task: $("cTask").value, seed: parseInt($("cSeed").value || "0", 10), steps: 32,
       }),
     });
-    watchCover(job.id, (finished) => {
+    watchCover(job.id, async (finished) => {
       const done = finished || job;
       const name = done.output_name || job.output_name;
       $("cResult").classList.remove("hide");
       const url = (done.result && done.result.audio_url) || `/files/outputs/${name}/song/audio.flac`;
-      const player = $("cPlayer");
-      player.src = url;
-      player.load();
       $("cMp3").onclick = async () => { const r = await api(`/api/library/${encodeURIComponent(name)}/mp3`, { method: "POST" }); triggerDownload(r.mp3, r.filename || `${name}.mp3`); };
       $("cWav").onclick = async () => { const r = await api(`/api/library/${encodeURIComponent(name)}/wav`, { method: "POST" }); triggerDownload(r.wav, r.filename || `${name}.wav`); };
       $("cMp4").onclick = async () => {
@@ -2833,7 +3650,12 @@ $("cGo").onclick = async () => {
       };
       $("cFindr").onclick = () => api(`/api/library/${encodeURIComponent(name)}/reveal`, { method: "POST" });
       $("cAbc").onclick = () => showAbc((done.result && done.result.abc_url) || `/files/outputs/${name}/song/score.abc`);
-      loadLibrary();
+      await loadLibrary();
+      coverCreatedSong = libSongs.find(x => x.name === name) || { name, audio: url, kind: "cover" };
+      if ($("cResTitle")) $("cResTitle").textContent = coverCreatedSong.meta?.title || name;
+      if ($("cPlayGlobal")) $("cPlayGlobal").onclick = () => playInGlobal(coverCreatedSong, true);
+      playInGlobal(coverCreatedSong, false);
+      syncBridgePlayButtons();
     });
   } catch (e) { $("cMeta").textContent = e.message; }
 };
@@ -2882,15 +3704,27 @@ async function toggleStarSong(songObj) {
   return songObj.starred;
 }
 
-function loadSongIntoStudio(songObj) {
+async function loadSongIntoStudio(songObj) {
+  if (songObj.engine && songObj.engine !== activeEngineId) {
+    const targetEng = engineCatalog.find(e => e.id === songObj.engine);
+    if (targetEng && targetEng.installed && targetEng.power !== "on") {
+      await toggleEnginePower(targetEng.id);
+    }
+  }
   if (songObj.style) $("style").value = songObj.style;
   if (songObj.lyrics) {
     $("instrumental").checked = false;
     $("instrumental").onchange();
     $("lyrics").value = songObj.lyrics;
   }
-  if (songObj.mode && ["full", "melody", "off"].includes(songObj.mode)) $("mode").value = songObj.mode;
-  if (songObj.steps) $("steps").value = songObj.steps;
+  if (songObj.mode && $("dyn_mode")) $("dyn_mode").value = songObj.mode;
+  if (songObj.steps && $("dyn_steps")) $("dyn_steps").value = String(songObj.steps);
+  if (songObj.engine_params && typeof songObj.engine_params === "object") {
+    Object.entries(songObj.engine_params).forEach(([k, v]) => {
+      const el = $("dyn_" + k);
+      if (el && v !== undefined && v !== null) el.value = String(v);
+    });
+  }
   if (songObj.seed !== undefined) $("seed").value = songObj.seed;
   const rm = songObj.meta || {};
   $("cInTitle").value = rm.title || "";
@@ -2901,6 +3735,7 @@ function loadSongIntoStudio(songObj) {
   $("cInGenre").value = rm.genre || "";
   $("cInYear").value = rm.year || "";
   $("cInNotes").value = rm.notes || "";
+  saveCurrentEngineDraft();
   switchView("create", true);
 }
 
@@ -3015,7 +3850,7 @@ function inspectTrack(songObj, fromUser = true) {
         <div class="insp-title" title="${escHtml(m.title || songObj.name)}">${escHtml(m.title || songObj.name)}</div>
         <div class="insp-artist-row">
           <span class="insp-artist-name">${escHtml(m.artist || "Local Studio")}</span>
-          <span class="engine-tag">YuE2</span>
+          <span class="engine-tag">${escHtml(songObj.engine_name || "YuE2")}</span>
         </div>
         <div class="insp-meta-chips">
           ${chips.map(c => `<span class="insp-chip">${escHtml(c)}</span>`).join("")}
@@ -3186,11 +4021,11 @@ function renderFeed() {
         <div class="track-body">
           <div class="track-title-row">
             <button type="button" class="track-title-btn" data-fact="inspect" title="${escHtml(m.title || s.name)}">${escHtml(m.title || s.name)}</button>
-            <span class="engine-tag">YuE2</span>
+            <span class="engine-tag">${escHtml(s.engine_name || "YuE2")}</span>
             <span class="track-dur">${fmtTime(s.audio_seconds)}</span>
           </div>
           <div class="track-sub-row">
-            ${m.artist ? `<span style="color:var(--accent);font-weight:600">${escHtml(m.artist)}</span>` : `<span>YuE2</span>`}
+            ${m.artist ? `<span style="color:var(--accent);font-weight:600">${escHtml(m.artist)}</span>` : `<span>${escHtml(s.engine_name || "YuE2")}</span>`}
             <button type="button" class="replay-chip" data-fact="replay" title="Load prompt and seed into Studio">REPLAY</button>
             ${s.seed !== undefined ? `<span>seed ${s.seed}</span>` : ""}
           </div>
@@ -3252,12 +4087,16 @@ $("libFilter").querySelectorAll(".pill").forEach(p => p.onclick = () => {
 $("libSearch").oninput = e => { libQuery = e.target.value.trim().toLowerCase(); renderLibrary(); };
 
 function openDetail(song) {
+  dmCurrentSong = song;
   const m = song.meta || {};
   $("dmTitle").textContent = m.title || song.name;
   $("dmId").textContent = `${song.kind || "song"} · ${song.name}`;
   if (song.audio) {
     $("dmAudioWrap").classList.remove("hide");
-    $("dmPlayer").src = song.audio;
+    if ($("dmNowTitle")) $("dmNowTitle").textContent = m.title || song.name;
+    if ($("dmNowSub")) $("dmNowSub").textContent = `${song.engine_name || "YuE2"} · ${fmtTime(song.audio_seconds)} · plays in bottom studio player`;
+    if ($("dmPlayGlobal")) $("dmPlayGlobal").onclick = () => playInGlobal(song, true);
+    syncBridgePlayButtons();
     $("dmMetaSection").classList.remove("hide");
     $("dmInTitle").value = m.title || "";
     $("dmInArtist").value = m.artist || "";
@@ -3374,7 +4213,7 @@ function openDetail(song) {
       btn.disabled = true; btn.textContent = "Loading Preview...";
       $("twStatus").textContent = "Merender preview 25 detik...";
       try {
-        const cur = $("dmPlayer").currentTime || 0;
+        const cur = (gpCurrentSong && gpCurrentSong.name === song.name && gpAudio.currentTime) ? gpAudio.currentTime : 0;
         const start = cur > 1 ? Math.floor(cur) : 30;
         const res = await fetch(`/api/library/${encodeURIComponent(song.name)}/tweak-preview`, {
           method: "POST", headers: { "Content-Type": "application/json" },
@@ -3384,9 +4223,10 @@ function openDetail(song) {
         const blob = await res.blob();
         if (window._twPrevUrl) URL.revokeObjectURL(window._twPrevUrl);
         window._twPrevUrl = URL.createObjectURL(blob);
-        $("dmPlayer").pause();
+        pauseGlobalPlayer();
         $("twPreviewWrap").classList.remove("hide");
         $("twPreviewLabel").textContent = `Preview 25 detik (mulai ${fmtTime(start)})`;
+        $("twPreviewPlayer").onplay = () => pauseGlobalPlayer();
         $("twPreviewPlayer").src = window._twPrevUrl;
         $("twPreviewPlayer").play().catch(() => {});
         $("twStatus").textContent = "Preview siap diputar!";
@@ -3404,26 +4244,29 @@ function openDetail(song) {
         });
         await loadLibrary();
         const targetSong = libSongs.find(x => x.name === r.name);
-        if (targetSong) { openDetail(targetSong); $("dmPlayer").src = targetSong.audio + "?t=" + Date.now(); }
+        if (targetSong) {
+          const freshSong = { ...targetSong, audio: targetSong.audio + "?t=" + Date.now() };
+          openDetail(freshSong);
+          cueInGlobal(freshSong);
+        }
         $("twStatus").textContent = mode === "overwrite" ? `File ${r.name} berhasil di-update!` : `Mirror dibuat: ${r.name}`;
       } catch (e) { $("twStatus").textContent = e.message || "Gagal memproses tweak"; }
       finally { btn.disabled = false; syncTwMode(); }
     };
   } else {
     $("dmAudioWrap").classList.add("hide");
-    $("dmPlayer").removeAttribute("src");
     $("dmMetaSection").classList.add("hide");
     $("dmTweakSection").classList.add("hide");
   }
   const dateStr = song.mtime ? new Date(song.mtime * 1000).toLocaleString() : "Unknown";
   const cells = [
+    ["Engine", song.engine_name || "YuE2"],
     ["Status", song.status || "complete"],
     ["Duration", fmtTime(song.audio_seconds)],
     ["Size", fmtBytes(song.bytes)],
     ["Mode", song.mode || "full"],
     ["Seed", song.seed !== undefined ? String(song.seed) : "0"],
     ["Key / Tempo", song.chords ? [song.chords.key, song.chords.tempo].filter(Boolean).join(" · ") || "N/A" : "N/A"],
-    ["Render Time", song.elapsed_seconds ? Math.round(song.elapsed_seconds) + " s" : "N/A"],
     ["Created", dateStr],
   ];
   $("dmInfo").innerHTML = cells.map(([k, v]) =>
@@ -3476,8 +4319,12 @@ function openDetail(song) {
     };
   } else $("dmAbcWrap").classList.add("hide");
   $("detailModal").classList.remove("hide");
+  setTimeout(() => { if ($("dmClose")) $("dmClose").focus(); }, 20);
 }
-$("dmClose").onclick = () => { $("dmPlayer").pause(); $("detailModal").classList.add("hide"); };
+$("dmClose").onclick = () => {
+  if ($("twPreviewPlayer")) $("twPreviewPlayer").pause();
+  $("detailModal").classList.add("hide");
+};
 $("detailModal").onclick = e => { if (e.target === $("detailModal")) $("dmClose").click(); };
 
 function renderLibrary() {
@@ -3508,7 +4355,7 @@ function renderLibrary() {
           </div>
           <div style="min-width:0;flex:1">
             <h3 class="song-title"><button type="button" class="track-title-btn" data-act="detail" title="${escHtml(m.title || s.name)}">${escHtml(m.title || s.name)}</button></h3>
-            ${m.artist ? `<div class="song-artist">${escHtml(m.artist)}${m.album ? ` · ${escHtml(m.album)}` : ""}</div>` : `<div class="song-artist">YuE2 Local</div>`}
+            ${m.artist ? `<div class="song-artist">${escHtml(m.artist)}${m.album ? ` · ${escHtml(m.album)}` : ""} · ${escHtml(s.engine_name || "YuE2")}</div>` : `<div class="song-artist">${escHtml(s.engine_name || "YuE2")} Local</div>`}
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
@@ -3600,24 +4447,50 @@ async function loadLibrary() {
   }
 }
 
-/* ---------- Settings & 1-Click Setup ---------- */
+/* ---------- Settings (3-Tab Clean Workspace) & 1-Click Setup ---------- */
+function switchSettingsTab(tabId) {
+  const valid = ["engines", "addons", "runtime"];
+  const chosen = valid.includes(tabId) ? tabId : "engines";
+  if ($("settingsTabs")) {
+    $("settingsTabs").querySelectorAll(".set-tab").forEach(btn => {
+      const on = btn.dataset.stab === chosen;
+      btn.classList.toggle("on", on);
+      btn.setAttribute("aria-selected", on ? "true" : "false");
+    });
+  }
+  valid.forEach(id => {
+    const pane = $("stab-" + id);
+    if (pane) pane.classList.toggle("hide", id !== chosen);
+  });
+}
+if ($("settingsTabs")) {
+  $("settingsTabs").querySelectorAll(".set-tab").forEach(btn => {
+    btn.onclick = () => switchSettingsTab(btn.dataset.stab);
+  });
+}
+
 async function loadSettings() {
-  const [h, st] = await Promise.all([api("/api/health"), api("/api/setup/status")]);
+  const [h, st, snap] = await Promise.all([api("/api/health"), api("/api/setup/status"), api("/api/engines")]);
+  window.__setupStatus = st;
+  applyEngineSnapshot(snap);
   if ($("envPills")) {
+    const engPills = (snap.engines || []).map(e =>
+      `<span class="set-pill"><span class="dot ${e.power === "on" ? "ok" : (e.installed ? "warn" : "bad")}"></span>${escHtml(e.short_name)}: ${e.power.toUpperCase()}</span>`
+    ).join("");
     $("envPills").innerHTML = `
-      <span class="set-pill"><span class="dot ${h.cli_ok ? "ok" : "bad"}"></span>mlx-yue CLI</span>
-      <span class="set-pill"><span class="dot ${h.models_ok && h.vae_ok ? "ok" : "bad"}"></span>YuE2 + VAE</span>
+      ${engPills}
       <span class="set-pill"><span class="dot ${h.ffmpeg_ok ? "ok" : "bad"}"></span>FFmpeg</span>
       <span class="set-pill"><span class="dot ${h.demucs_ok ? "ok" : "warn"}"></span>Demucs Stems</span>
       <span class="set-pill"><span class="dot ok"></span>Disk Free: ${h.disk_free_gb ?? "?"} GB</span>
-      <span class="set-pill"><span class="dot ${h.power?.on_ac ? "ok" : "warn"}"></span>${escHtml(h.power?.detail || "Power")}</span>
+      <span class="set-pill"><span class="dot ${h.power?.ac ? "ok" : "warn"}"></span>${escHtml(h.power?.detail || "Power")}</span>
     `;
   }
   renderDepList(st);
   if (st.active_job) watchSetupJob(st.active_job);
   $("env").innerHTML = `
-    <div>Engine CLI</div><div><span class="dot ${h.cli_ok ? "ok" : "bad"}"></span>${escHtml(h.cli)}</div>
-    <div>Models</div><div><span class="dot ${h.models_ok && h.vae_ok ? "ok" : "bad"}"></span>${h.models_ok && h.vae_ok ? "converted + vae ready" : "weights missing"}</div>
+    <div>Active Engine</div><div id="envActiveEngine"><span class="dot ${h.active_engine ? "ok" : ""}"></span>${escHtml(h.active_engine ? `${h.active_engine_name} (ON)` : "Standby · 0 GB Idle")}</div>
+    <div>YuE2 Runtime</div><div><span class="dot ${h.cli_ok && h.models_ok ? "ok" : "bad"}"></span>${h.cli_ok && h.models_ok ? "mlx-yue + converted + vae ready" : "not installed"}</div>
+    <div>ACE Flash</div><div><span class="dot ${st.ace_flash?.ok ? "ok" : "warn"}"></span>${escHtml(st.ace_flash?.detail || "not installed")}</div>
     <div>Memory Guard</div><div>${(h.guard || "").startsWith("patched") ? `24 GB patch (${(h.guard.split("-")[1] || "1gib").replace("gib", " GiB")} free)` : escHtml(h.guard)}</div>
     <div>FFmpeg</div><div>${escHtml(h.ffmpeg)}</div>`;
   $("sProject").value = h.config.project;
@@ -3630,6 +4503,7 @@ async function loadSettings() {
 function renderDepList(st) {
   const el = $("depList");
   if (!el) return;
+  /* Non-duplicate shared pipeline add-ons only (AI Engines live cleanly in Tab 1!) */
   const rows = [
     {
       target: "ffmpeg",
@@ -3640,16 +4514,8 @@ function renderDepList(st) {
       disabled: !st.ffmpeg.can_install,
     },
     {
-      target: "yue2",
-      title: "YuE2 · MLX Engine (Create & Cover)",
-      sub: st.yue2.ok ? `Installed at ${st.yue2.project}` : "Apple Silicon music generation engine (mlx-Yue + venv + weights).",
-      ok: st.yue2.ok,
-      btn: st.yue2.can_install ? "Setup YuE2 Engine" : "Requires uv (brew install uv)",
-      disabled: !st.yue2.can_install,
-    },
-    {
       target: "lora_patch",
-      title: "Native MLX LoRA Patch (AR + NAR)",
+      title: "Native MLX LoRA Patch for YuE2 (AR + NAR)",
       sub: "Loads HuggingFace .safetensors LoRAs natively in MLX without PyTorch.",
       ok: st.yue2.lora_patched,
       btn: "Apply LoRA Patch",
@@ -3658,7 +4524,7 @@ function renderDepList(st) {
     {
       target: "demucs",
       title: "Demucs · 6-Stem Splitter (Optional · Studio DAW)",
-      sub: "Separates tracks into Vocals, Drums, Bass, Guitar, Piano, and Other (~300 MB).",
+      sub: "Separates tracks across all engines into Vocals, Drums, Bass, Guitar, Piano, and Other.",
       ok: st.demucs.ok,
       btn: "Install Demucs",
       disabled: !st.demucs.can_install,
@@ -3710,9 +4576,10 @@ function watchSetupJob(jobId) {
 async function checkSetupBanner() {
   try {
     const st = await api("/api/setup/status");
+    const active = getActiveEngineObj();
     const missing = [];
     if (!st.ffmpeg.ok) missing.push("FFmpeg");
-    if (!st.yue2.ok) missing.push("YuE2 Engine");
+    if (active && !active.installed) missing.push(active.short_name);
     const banner = $("createSetupBanner");
     if (banner) {
       banner.classList.toggle("hide", missing.length === 0);
@@ -3722,6 +4589,67 @@ async function checkSetupBanner() {
 }
 if ($("createGoSettings")) $("createGoSettings").onclick = () => switchView("settings", true);
 $("loraScale").oninput = () => { $("loraScaleVal").textContent = parseFloat($("loraScale").value).toFixed(2); };
+
+const closeRegisterModal = () => {
+  if ($("registerEngineModal")) $("registerEngineModal").classList.add("hide");
+};
+if ($("btnOpenRegisterModal")) {
+  $("btnOpenRegisterModal").onclick = () => {
+    $("regEngStatus").textContent = "";
+    $("registerEngineModal").classList.remove("hide");
+    setTimeout(() => { if ($("regEngId")) $("regEngId").focus(); }, 20);
+  };
+}
+if ($("regModalClose")) $("regModalClose").onclick = closeRegisterModal;
+if ($("regModalCancel")) $("regModalCancel").onclick = closeRegisterModal;
+if ($("registerEngineModal")) {
+  $("registerEngineModal").onclick = (e) => { if (e.target === $("registerEngineModal")) closeRegisterModal(); };
+}
+if ($("regEngDriver")) {
+  $("regEngDriver").onchange = () => {
+    const isHttp = $("regEngDriver").value === "generic_http";
+    $("regCliWrap").classList.toggle("hide", isHttp);
+    $("regHttpWrap").classList.toggle("hide", !isHttp);
+  };
+}
+if ($("btnRegisterEngine")) {
+  $("btnRegisterEngine").onclick = async () => {
+    const statusEl = $("regEngStatus");
+    const btn = $("btnRegisterEngine"), old = btn.textContent;
+    btn.disabled = true; btn.textContent = "Registering...";
+    statusEl.style.color = "var(--muted)";
+    statusEl.textContent = "Saving manifest.json...";
+    try {
+      const driver = $("regEngDriver").value;
+      const payload = {
+        id: $("regEngId").value.trim(),
+        name: $("regEngName").value.trim(),
+        driver,
+        ram_estimate_gb: parseFloat($("regEngRam").value || "8"),
+        binary: $("regEngBinary").value.trim(),
+        base_url: $("regEngUrl").value.trim(),
+        start_command: $("regEngStartCmd").value.trim(),
+      };
+      const snap = await api("/api/engines/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      applyEngineSnapshot(snap);
+      $("regEngId").value = "";
+      $("regEngName").value = "";
+      statusEl.style.color = "var(--ok)";
+      statusEl.textContent = "Registered!";
+      setTimeout(closeRegisterModal, 350);
+    } catch (e) {
+      statusEl.style.color = "var(--bad)";
+      statusEl.textContent = e.message || String(e);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = old;
+    }
+  };
+}
 
 async function loadLoras() {
   try {
@@ -3798,6 +4726,7 @@ $("saveCfg").onclick = async () => {
 window.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     if (!$("lyricsModal").classList.contains("hide")) $("lyrModalDone").click();
+    else if ($("registerEngineModal") && !$("registerEngineModal").classList.contains("hide")) closeRegisterModal();
     else if (!$("stemsModal").classList.contains("hide")) $("stemsModal").classList.add("hide");
     else if (!$("detailModal").classList.contains("hide")) $("dmClose").click();
     else if ($("sidebar").classList.contains("drawer-open")) closeSideDrawer();
@@ -3805,11 +4734,13 @@ window.addEventListener("keydown", (e) => {
   }
 });
 
-loadHealth();
-loadLoras();
-checkSetupBanner();
+loadEngines().then(() => {
+  loadHealth();
+  loadLoras();
+  checkSetupBanner();
+});
 switchView(viewFromPath(window.location.pathname), false);
-setInterval(loadHealth, 15000);
+setInterval(() => { loadHealth(); }, 15000);
 </script>
 <script src="/ui/editor.js"></script>
 </body>

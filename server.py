@@ -1,24 +1,27 @@
 #!/usr/bin/env python3
-"""YuE2 Studio — local backend.
+"""AI Music Studio - Multi-Engine Local Backend.
 
-Wraps the mlx-Yue CLI (generation, covers, transcription) for the native macOS
-app. Standard library only; listens on 127.0.0.1.
+Extensible plugin registry (`engines/<id>/`) + zero-orphan process supervisor
+for Apple Silicon Macs. Standard library only; listens on 127.0.0.1.
 
 Main endpoints:
-  GET  /                       -> UI
-  GET  /api/health             -> project, models, ffmpeg, power and patch state
-  POST /api/generate           -> queue a song
-  POST /api/cover              -> queue a cover (transcribe + generate)
-  POST /api/transcribe         -> queue a transcription (audio -> ABC)
-  POST /api/upload?name=x      -> upload audio into inputs/
+  GET  /                         -> Studio SPA
+  GET  /api/health               -> Hardware telemetry, active engine, power & deps
+  GET  /api/engines              -> Discovered AI engines, ON/OFF states, capabilities & UI schemas
+  POST /api/engines/<id>/toggle  -> Power ON/OFF an engine (mutual exclusion on 24 GB RAM)
+  POST /api/engines/register     -> Register a new custom CLI/HTTP engine plugin
+  POST /api/generate             -> Queue a song on the active engine
+  POST /api/cover                -> Queue a cover (if supported by active engine)
+  POST /api/transcribe           -> Queue a transcription (audio -> ABC)
+  POST /api/upload?name=x        -> Upload audio into inputs/
   GET  /api/jobs, /api/jobs/<id>, POST /api/jobs/<id>/cancel
-  GET  /api/library            -> generated songs
-  POST /api/library/<id>/mp3   -> exporta mp3 320k
-  POST /api/library/<id>/reveal, DELETE /api/library/<id>
-  GET  /files/<relpath>        -> serve audio/text from outputs/ and inputs/ (Range)
+  GET  /api/library              -> Unified library across all engines
+  POST /api/library/<id>/mp3|wav|mp4|metadata|tweak|stems|reveal
+  GET  /files/<relpath>          -> Serve audio/text from outputs/ and inputs/ (Range)
 """
 from __future__ import annotations
 
+import atexit
 import json
 import mimetypes
 import os
@@ -36,6 +39,8 @@ import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from engines import EngineRegistry, EngineSupervisor, kill_process_group
+
 HOME = Path.home()
 STUDIO_DIR = Path(__file__).resolve().parent
 CONFIG_PATH = STUDIO_DIR / "config.json"
@@ -44,6 +49,11 @@ FFMPEG_FULL = Path("/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg")
 DEFAULTS = {
     "project": str(HOME / "Projects" / "mlx-Yue"),
     "port": 8787,
+    "active_engine": "yue2",
+    "max_active_engines": 1,
+    "auto_start_service": False,
+    "ace_flash_bits": 4,
+    "ace_flash_models": str(HOME / "local-ai" / "models" / "acemusic"),
     "vae_core_frames": 128,
     "precision": "8bit",
     "memory_budget_gib": 16,
@@ -171,13 +181,28 @@ def ffmpeg_binary() -> str:
 
 # ---------------------------------------------------------------- jobs
 
-def new_job(kind: str, request: dict, output_name: str, cmd: list, project: Path) -> dict:
+def new_job(
+    kind: str,
+    request: dict,
+    output_name: str,
+    cmd: list | None,
+    project: Path,
+    engine_id: str = "yue2",
+    cwd: str | None = None,
+    env_overrides: dict | None = None,
+    runner=None,
+) -> dict:
     job = {
         "id": uuid.uuid4().hex[:12],
         "kind": kind,
+        "engine": engine_id,
+        "engine_name": request.get("engine_name") or engine_id,
         "request": request,
         "output_name": output_name,
         "cmd": cmd,
+        "cwd": cwd or str(project),
+        "env_overrides": env_overrides or {},
+        "runner": runner,
         "project": str(project),
         "state": "queued",
         "phase": "queued",
@@ -201,6 +226,9 @@ PROGRESS_RE = re.compile(r"(\d+)\s*/\s*(\d+)\s+steps?\s*\((\d+)%\)")
 
 
 def advance(job: dict, line: str) -> None:
+    adapter = REGISTRY.get(job.get("engine") or "yue2") if "REGISTRY" in globals() else None
+    if adapter is not None and adapter.advance_progress(job, line):
+        return
     low = line.lower()
     m = PROGRESS_RE.search(line)
     if m:
@@ -226,21 +254,78 @@ def advance(job: dict, line: str) -> None:
         job["progress"] = max(job["progress"], 0.3)
 
 
+def _finalize_job_artifacts(project: Path, job: dict) -> None:
+    pending_meta = project / "requests" / f"{job['output_name']}.meta.json"
+    artifact = artifact_dir(project / "outputs" / job["output_name"])
+    # Ensure request.json exists inside artifact folder so Unified Library knows engine + style + lyrics
+    art_req = artifact / "request.json"
+    src_req = project / "requests" / f"{job['output_name']}.json"
+    if artifact.is_dir() and not art_req.is_file() and src_req.is_file():
+        try:
+            shutil.copy2(src_req, art_req)
+        except Exception:
+            pass
+    elif artifact.is_dir() and art_req.is_file() and src_req.is_file():
+        # Merge engine / engine_name fields into mlx-Yue's written request.json if mlx-Yue overwrote it
+        try:
+            cur_rq = json.loads(art_req.read_text(encoding="utf-8"))
+            orig_rq = json.loads(src_req.read_text(encoding="utf-8"))
+            changed = False
+            for k in ("engine", "engine_name", "engine_params"):
+                if k in orig_rq and k not in cur_rq:
+                    cur_rq[k] = orig_rq[k]
+                    changed = True
+            if changed:
+                art_req.write_text(json.dumps(cur_rq, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        except Exception:
+            pass
+    if pending_meta.is_file():
+        try:
+            saved = save_song_meta(artifact, json.loads(pending_meta.read_text(encoding="utf-8")))
+            if saved:
+                apply_flac_metadata(artifact, saved)
+            pending_meta.unlink()
+        except Exception:
+            pass
+    job["result"] = read_result(project, job["output_name"])
+    if job["result"].get("audio"):
+        job["result"]["mp3_url"] = ensure_mp3(project, job["output_name"])
+
+
 def run_job(job: dict) -> None:
     global CURRENT_JOB
     project = Path(job["project"])
     job["state"] = "running"
     job["started"] = time.time()
     CURRENT_JOB = job["id"]
-    env = dict(os.environ)
-    env["PATH"] = tool_path(project)
-    env["MLX_ENABLE_TF32"] = "0"
-    env["LYRA_VAE"] = str(project / "models" / "vae")
-    env["PYTHONUNBUFFERED"] = "1"
     try:
+        custom_runner = job.get("runner")
+        if callable(custom_runner):
+            custom_runner(job)
+            job["seconds"] = round(time.time() - job["started"], 1)
+            if job["state"] != "cancelled":
+                job["state"] = "done"
+                job["phase"] = "done"
+                job["progress"] = 1.0
+                _finalize_job_artifacts(project, job)
+            return
+
+        env = dict(os.environ)
+        env["PATH"] = tool_path(project)
+        env["PYTHONUNBUFFERED"] = "1"
+        for k, v in (job.get("env_overrides") or {}).items():
+            env[str(k)] = str(v)
+
         proc = subprocess.Popen(
-            job["cmd"], cwd=str(project), env=env, stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT, text=True, bufsize=1, errors="replace",
+            job["cmd"],
+            cwd=str(job.get("cwd") or project),
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            bufsize=1,
+            errors="replace",
+            start_new_session=True,
         )
         job["proc"] = proc
         assert proc.stdout is not None
@@ -254,35 +339,27 @@ def run_job(job: dict) -> None:
             advance(job, line)
         code = proc.wait()
         job["seconds"] = round(time.time() - job["started"], 1)
-        if code == 0:
+        if job["state"] == "cancelled":
+            job["phase"] = "cancelled"
+        elif code == 0:
             job["state"] = "done"
             job["phase"] = "done"
             job["progress"] = 1.0
-            pending_meta = project / "requests" / f"{job['output_name']}.meta.json"
-            if pending_meta.is_file():
-                try:
-                    artifact = artifact_dir(project / "outputs" / job["output_name"])
-                    saved = save_song_meta(artifact, json.loads(pending_meta.read_text(encoding="utf-8")))
-                    if saved:
-                        apply_flac_metadata(artifact, saved)
-                    pending_meta.unlink()
-                except Exception:
-                    pass
-            job["result"] = read_result(project, job["output_name"])
-            if job["result"].get("audio"):
-                job["result"]["mp3_url"] = ensure_mp3(project, job["output_name"])
+            _finalize_job_artifacts(project, job)
         else:
             job["state"] = "failed"
             job["error"] = f"process exited with code {code}"
             tail = [l for l in job["log"] if "Error" in l or "error" in l][-3:]
             if tail:
-                job["error"] += " — " + " | ".join(t.strip()[:200] for t in tail)
+                job["error"] += ": " + " | ".join(t.strip()[:200] for t in tail)
     except Exception as exc:  # pragma: no cover
-        job["state"] = "failed"
-        job["error"] = f"{type(exc).__name__}: {exc}"
+        if job["state"] != "cancelled":
+            job["state"] = "failed"
+            job["error"] = f"{type(exc).__name__}: {exc}"
         job["seconds"] = round(time.time() - (job["started"] or time.time()), 1)
     finally:
         job["proc"] = None
+        job["ended"] = time.time()
         CURRENT_JOB = None
         if job["state"] == "cancelled":
             job["phase"] = "cancelled"
@@ -886,18 +963,25 @@ def cancel_job(job: dict) -> bool:
     if job["state"] in ("queued", "running"):
         job["state"] = "cancelled"
         if proc is not None:
-            try:
-                proc.send_signal(signal.SIGTERM)
-                for _ in range(20):
-                    if proc.poll() is not None:
-                        break
-                    time.sleep(0.25)
-                if proc.poll() is None:
-                    proc.kill()
-            except Exception:
-                pass
+            kill_process_group(proc, grace_seconds=2.5)
         return True
     return False
+
+
+def cancel_all_active_jobs() -> None:
+    with STATE_LOCK:
+        active = [j for j in JOBS.values() if j.get("state") in ("queued", "running")]
+    for job in active:
+        cancel_job(job)
+
+
+def busy_job_id() -> str | None:
+    with STATE_LOCK:
+        for jid in reversed(JOB_ORDER):
+            j = JOBS.get(jid)
+            if j and j.get("state") in ("queued", "running"):
+                return jid
+    return None
 
 
 # ---------------------------------------------------------------- library
@@ -1132,9 +1216,15 @@ def library(project: Path) -> list:
     if not out.is_dir():
         return items
     for entry in sorted(out.iterdir(), key=lambda p: p.stat().st_mtime if p.exists() else 0, reverse=True):
-        if not entry.is_dir():
+        if not entry.is_dir() or entry.name.startswith("."):
             continue
-        item = {"name": entry.name, "dir": str(entry), "mtime": entry.stat().st_mtime}
+        item = {
+            "name": entry.name,
+            "dir": str(entry),
+            "mtime": entry.stat().st_mtime,
+            "engine": "yue2",
+            "engine_name": "YuE2",
+        }
         artifact = artifact_dir(entry)
         rj = artifact / "result.json"
         if rj.is_file():
@@ -1144,18 +1234,34 @@ def library(project: Path) -> list:
                 item["audio_seconds"] = data.get("audio_seconds")
                 item["truncated"] = data.get("truncated")
                 item["elapsed_seconds"] = data.get("elapsed_seconds")
+                if data.get("engine"):
+                    item["engine"] = data["engine"]
             except Exception:
                 pass
         rq = artifact / "request.json"
+        if not rq.is_file():
+            alt_rq = project / "requests" / f"{entry.name}.json"
+            if alt_rq.is_file():
+                rq = alt_rq
         if rq.is_file():
             try:
                 req = json.loads(rq.read_text(encoding="utf-8"))
-                item["style"] = req.get("style")
+                item["style"] = req.get("style") or req.get("caption")
                 item["mode"] = req.get("cot")
                 item["seed"] = req.get("seed")
                 item["steps"] = (req.get("generation_config") or {}).get("ode_steps")
                 item["source_audio"] = req.get("source_audio")
                 item["lyrics"] = (req.get("lyrics") or "")[:4000]
+                if req.get("engine"):
+                    item["engine"] = req["engine"]
+                if req.get("engine_name"):
+                    item["engine_name"] = req["engine_name"]
+                elif req.get("engine") and "REGISTRY" in globals():
+                    ad = REGISTRY.get(str(req["engine"]))
+                    if ad:
+                        item["engine_name"] = ad.short_name
+                if isinstance(req.get("engine_params"), dict):
+                    item["engine_params"] = req["engine_params"]
             except Exception:
                 pass
         audio = artifact / "audio.flac"
@@ -1421,6 +1527,18 @@ def setup_status(cfg: dict) -> dict:
     vae_ok = (project / "models" / "vae" / "config.json").is_file()
     uv_bin = shutil.which("uv") or ("/opt/homebrew/bin/uv" if Path("/opt/homebrew/bin/uv").is_file() else "")
     brew_bin = shutil.which("brew") or ("/opt/homebrew/bin/brew" if Path("/opt/homebrew/bin/brew").is_file() else "")
+    engines_status = {}
+    for ad in REGISTRY.list_adapters():
+        st = ad.check_installed(cfg)
+        engines_status[ad.id] = {
+            "id": ad.id,
+            "name": ad.name,
+            "short_name": ad.short_name,
+            "ok": bool(st.get("installed")),
+            "can_install": bool(st.get("can_install")),
+            "detail": st.get("detail") or "",
+            **st,
+        }
     return {
         "ffmpeg": {"ok": bool(find_ffmpeg()), "path": ffmpeg_binary(), "can_install": bool(brew_bin)},
         "uv": {"ok": bool(uv_bin), "path": uv_bin},
@@ -1433,6 +1551,8 @@ def setup_status(cfg: dict) -> dict:
             "project": str(project),
             "can_install": bool(uv_bin),
         },
+        "ace_flash": engines_status.get("ace_flash") or {"ok": False, "can_install": True, "detail": "Not installed"},
+        "engines": engines_status,
         "demucs": {
             "ok": stems_python().is_file(),
             "path": str(stems_python()),
@@ -1443,7 +1563,8 @@ def setup_status(cfg: dict) -> dict:
 
 
 def start_setup_job(cfg: dict, target: str) -> dict:
-    if target not in ("ffmpeg", "demucs", "yue2", "lora_patch"):
+    adapter = REGISTRY.get(target)
+    if target not in ("ffmpeg", "demucs", "yue2", "lora_patch") and (adapter is None or adapter.setup_command(cfg) is None):
         raise ValueError(f"Unknown setup target: {target}")
     with SETUP_LOCK:
         for j in SETUP_JOBS.values():
@@ -1496,21 +1617,23 @@ def start_setup_job(cfg: dict, target: str) -> dict:
                     job["state"] = "done"
                     return
                 cmd = ["git", "-C", str(project), "apply", str(patch_file)]
-            elif target == "yue2":
-                install_sh = STUDIO_DIR / "install.sh"
-                if not install_sh.is_file():
-                    raise RuntimeError("install.sh tidak ditemukan")
-                env["YUE2_PROJECT"] = str(project)
-                patch_file = STUDIO_DIR / "patches" / "mlx_yue_native_lora.patch"
-                script = (
-                    f'set -e; bash "{install_sh}"; '
-                    f'if [ -f "{patch_file}" ]; then git -C "{project}" apply --check "{patch_file}" 2>/dev/null && '
-                    f'git -C "{project}" apply "{patch_file}" && echo "Applied native LoRA patch" || true; fi'
-                )
-                cmd = ["/bin/bash", "-lc", script]
+            elif adapter is not None and adapter.setup_command(cfg) is not None:
+                spec_cmd, extra_env = adapter.setup_command(cfg)  # type: ignore[misc]
+                cmd = spec_cmd
+                for k, v in extra_env.items():
+                    env[str(k)] = str(v)
+            else:
+                raise RuntimeError(f"Tidak ada perintah setup untuk '{target}'.")
 
             log(f"$ {' '.join(cmd)}")
-            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
+            proc = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                env=env,
+                start_new_session=True,
+            )
             assert proc.stdout is not None
             for line in proc.stdout:
                 log(line.rstrip())
@@ -1530,11 +1653,50 @@ def start_setup_job(cfg: dict, target: str) -> dict:
     return job
 
 
+# ---------------------------------------------------------------- engine registry & supervisor
+
+LIVE_CFG: dict = load_config()
+
+
+def _get_live_cfg() -> dict:
+    return LIVE_CFG
+
+
+def _save_live_cfg(new_cfg: dict) -> dict:
+    global LIVE_CFG
+    saved = save_config(new_cfg)
+    LIVE_CFG = saved
+    if "Handler" in globals():
+        Handler.cfg = saved
+    return saved
+
+
+REGISTRY = EngineRegistry(STUDIO_DIR)
+SUPERVISOR = EngineSupervisor(
+    registry=REGISTRY,
+    cfg_getter=_get_live_cfg,
+    cfg_saver=_save_live_cfg,
+    busy_job_checker=busy_job_id,
+    cancel_all_jobs=cancel_all_active_jobs,
+)
+atexit.register(SUPERVISOR.shutdown_all)
+
+
+def _require_active_engine(payload: dict) -> object:
+    req_engine = str(payload.get("engine") or "").strip()
+    active = SUPERVISOR.get_active_adapter()
+    if active is None:
+        raise ValueError("Semua mesin AI sedang OFF. Hidupkan salah satu engine terlebih dahulu lewat tombol Power ON.")
+    if req_engine and req_engine != active.id:
+        raise ValueError(f"Engine aktif saat ini adalah '{active.name}', bukan '{req_engine}'. Hidupkan '{req_engine}' terlebih dahulu.")
+    return active
+
+
 # ---------------------------------------------------------------- http
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "AIMusicStudio/1.0"
-    cfg = load_config()
+    server_version = "AIMusicStudio/2.0"
+    cfg = LIVE_CFG
 
     def log_message(self, fmt, *args):  # stay quiet
         pass
@@ -1587,6 +1749,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_bytes(asset.read_bytes(), ctype, 200, {"Cache-Control": "no-store"})
         if path == "/api/health":
             return self.send_json(self.health())
+        if path == "/api/engines":
+            REGISTRY.reload()
+            return self.send_json(SUPERVISOR.snapshot(self.cfg))
         if path == "/api/config":
             return self.send_json(self.cfg)
         if path == "/api/loras":
@@ -1665,17 +1830,68 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         try:
+            if path == "/api/engines/register":
+                body = self.json_body()
+                snap = SUPERVISOR.register_custom_engine(body)
+                return self.send_json(snap, 201)
+            if path.startswith("/api/engines/") and path.endswith("/toggle"):
+                parts = path.split("/")
+                if len(parts) == 5:
+                    engine_id = urllib.parse.unquote(parts[3])
+                    body = self.json_body()
+                    turn_on = bool(body.get("on", True))
+                    force = bool(body.get("force", False))
+                    snap = SUPERVISOR.toggle_engine(engine_id, turn_on, force=force)
+                    return self.send_json(snap)
             if path == "/api/generate":
-                name, request, cmd = build_generate_request(self.cfg, self.json_body())
-                job = new_job("generate", request, name, cmd, project_dir(self.cfg))
+                body = self.json_body()
+                adapter = _require_active_engine(body)
+                spec = adapter.prepare_generate(self.cfg, body)
+                job = new_job(
+                    "generate",
+                    spec["request"],
+                    spec["output_name"],
+                    spec.get("cmd"),
+                    project_dir(self.cfg),
+                    engine_id=adapter.id,
+                    cwd=spec.get("cwd"),
+                    env_overrides=spec.get("env"),
+                    runner=spec.get("runner"),
+                )
                 return self.send_json({"job": self.public_job(job)}, 202)
             if path == "/api/cover":
-                name, request, cmd = build_cover_request(self.cfg, self.json_body())
-                job = new_job("cover", request, name, cmd, project_dir(self.cfg))
+                body = self.json_body()
+                adapter = _require_active_engine(body)
+                require_ffmpeg()
+                spec = adapter.prepare_cover(self.cfg, body)
+                job = new_job(
+                    "cover",
+                    spec["request"],
+                    spec["output_name"],
+                    spec.get("cmd"),
+                    project_dir(self.cfg),
+                    engine_id=adapter.id,
+                    cwd=spec.get("cwd"),
+                    env_overrides=spec.get("env"),
+                    runner=spec.get("runner"),
+                )
                 return self.send_json({"job": self.public_job(job)}, 202)
             if path == "/api/transcribe":
-                name, request, cmd = build_transcribe_request(self.cfg, self.json_body())
-                job = new_job("transcribe", request, name, cmd, project_dir(self.cfg))
+                body = self.json_body()
+                adapter = _require_active_engine(body)
+                require_ffmpeg()
+                spec = adapter.prepare_transcribe(self.cfg, body)
+                job = new_job(
+                    "transcribe",
+                    spec["request"],
+                    spec["output_name"],
+                    spec.get("cmd"),
+                    project_dir(self.cfg),
+                    engine_id=adapter.id,
+                    cwd=spec.get("cwd"),
+                    env_overrides=spec.get("env"),
+                    runner=spec.get("runner"),
+                )
                 return self.send_json({"job": self.public_job(job)}, 202)
             if path == "/api/upload":
                 query = urllib.parse.parse_qs(parsed.query)
@@ -1766,7 +1982,11 @@ class Handler(BaseHTTPRequestHandler):
                     subprocess.Popen(["open", "-R", str(target)])
                     return self.send_json({"ok": True})
             if path == "/api/config":
-                self.cfg = save_config(self.json_body())
+                incoming = self.json_body()
+                merged = dict(self.cfg)
+                merged.update(incoming)
+                saved = _save_live_cfg(merged)
+                self.cfg = saved
                 return self.send_json(self.cfg)
             if path == "/api/loras/install":
                 body = self.json_body()
@@ -1809,11 +2029,25 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 target.unlink()
             return self.send_json({"deleted": lora_id, "loras": list_loras(project)})
+        if path.startswith("/api/engines/"):
+            eid = urllib.parse.unquote(path.split("/")[3])
+            if eid in ("yue2", "ace_flash") or eid.startswith("_"):
+                return self.send_json({"error": "Engine bawaan tidak dapat dihapus (cukup matikan toggle OFF)."}, 400)
+            folder = (REGISTRY.engines_root / eid).resolve()
+            if not inside(REGISTRY.engines_root, folder) or not folder.is_dir():
+                return self.send_json({"error": "Engine plugin tidak ditemukan"}, 404)
+            try:
+                SUPERVISOR.toggle_engine(eid, False, force=True)
+            except Exception:
+                pass
+            shutil.rmtree(folder, ignore_errors=True)
+            REGISTRY.reload()
+            return self.send_json(SUPERVISOR.snapshot(self.cfg))
         return self.send_json({"error": "not found"}, 404)
 
     # --- response helpers
     def public_job(self, job: dict) -> dict:
-        data = {k: v for k, v in job.items() if k not in ("proc", "cmd", "project")}
+        data = {k: v for k, v in job.items() if k not in ("proc", "cmd", "project", "runner", "cwd", "env_overrides")}
         data["log_tail"] = job["log"][-60:]
         data["queue_position"] = self.queue_position(job["id"])
         return data
@@ -1856,6 +2090,9 @@ class Handler(BaseHTTPRequestHandler):
             cpu_pct = min(100, max(0, round((os.getloadavg()[0] / ncpu) * 100)))
         except Exception:
             pass
+        eng_snap = SUPERVISOR.snapshot(self.cfg)
+        active_ad = SUPERVISOR.get_active_adapter()
+        active_info = next((e for e in eng_snap["engines"] if e["id"] == eng_snap["active_engine"]), None)
         data = {
             "studio": str(STUDIO_DIR),
             "project": str(project),
@@ -1879,6 +2116,21 @@ class Handler(BaseHTTPRequestHandler):
             "ram_used_gb": ram_used_gb,
             "cpu_pct": cpu_pct,
             "chip": chip_name,
+            "active_engine": eng_snap["active_engine"],
+            "active_engine_name": active_ad.short_name if active_ad else "OFF",
+            "active_engine_ready": bool(active_info and active_info["installed"]) if active_info else False,
+            "engines": [
+                {
+                    "id": e["id"],
+                    "name": e["name"],
+                    "short_name": e["short_name"],
+                    "power": e["power"],
+                    "active": e["active"],
+                    "installed": e["installed"],
+                    "ram_estimate_gb": e["ram_estimate_gb"],
+                }
+                for e in eng_snap["engines"]
+            ],
         }
         try:
             data["version"] = subprocess.run([str(venv), "--help"], capture_output=True, text=True,
@@ -2002,17 +2254,44 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
+    global LIVE_CFG
     cfg = load_config()
+    LIVE_CFG = cfg
+    Handler.cfg = cfg
+    SUPERVISOR._init_from_config()
     port = int(os.environ.get("YUE2_STUDIO_PORT") or cfg.get("port") or 8787)
     threading.Thread(target=worker, daemon=True).start()
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    Handler.cfg = cfg
-    print(json.dumps({"studio": str(STUDIO_DIR), "port": port, "project": cfg["project"]}), flush=True)
+
+    def _handle_shutdown_signal(signum, _frame):
+        # Guarantee zero orphan child AI processes when ai-music exits ("kalo ai-music mati semua mati")
+        SUPERVISOR.shutdown_all()
+        threading.Thread(target=server.shutdown, daemon=True).start()
+
+    for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        try:
+            signal.signal(sig, _handle_shutdown_signal)
+        except Exception:
+            pass
+
+    print(
+        json.dumps(
+            {
+                "studio": str(STUDIO_DIR),
+                "port": port,
+                "project": cfg["project"],
+                "active_engine": SUPERVISOR.active_engine_id,
+                "engines": [a.id for a in REGISTRY.list_adapters()],
+            }
+        ),
+        flush=True,
+    )
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
+        SUPERVISOR.shutdown_all()
         server.server_close()
 
 

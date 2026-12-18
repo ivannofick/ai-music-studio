@@ -1,0 +1,123 @@
+{
+  "id": "ace_flash",
+  "name": "ACE-Music-V1-Flash · MLX",
+  "short_name": "ACE Flash",
+  "vendor": "ACE Studio & StepFun · Apple MLX",
+  "tagline": "ACE-Music-V1-Flash on Apple Silicon · plan + 4-bit LM + DiT streaming to 48 kHz track",
+  "description": "Fast unified song planning, ABC score writing, and 48 kHz stereo DiT generation across 30 vocal languages. Runs in staged or 4-bit MLX mode on 24 GB Macs and shuts down cleanly when toggled OFF.",
+  "category": "music",
+  "execution_mode": "service",
+  "ram_estimate_gb": 17.0,
+  "idle_ram_gb": 7.9,
+  "order": 20,
+  "capabilities": [
+    "lyrics",
+    "instrumental",
+    "abc_score",
+    "plan_control",
+    "duration_control",
+    "language_control",
+    "streaming"
+  ],
+  "ui_schema": {
+    "style_label": "Description (Caption)",
+    "style_placeholder": "Describe what the song should sound like: genre, instruments, mood, vocal tone, tempo...",
+    "style_hint": "ACE Flash writes a musical plan (tempo, key, meter, length, language) from your description before generating audio.",
+    "default_style": "Indonesian indie pop ballad, warm intimate male vocal, fingerpicked acoustic guitar, Rhodes electric piano, soft live drums, nostalgic midnight atmosphere, 86 BPM",
+    "fields": [
+      {
+        "key": "output_target",
+        "label": "Output Mode",
+        "type": "select",
+        "default": "score_audio",
+        "tip": "Score + audio writes an ABC score first so chords & sections appear in the Inspector and Studio DAW.",
+        "options": [
+          { "value": "score_audio", "label": "Score + Audio (ABC + 48 kHz FLAC)" },
+          { "value": "audio", "label": "Audio Only (fastest)" },
+          { "value": "score", "label": "Score Only (ABC notation)" }
+        ]
+      },
+      {
+        "key": "duration",
+        "label": "Target Duration",
+        "type": "select",
+        "default": "0",
+        "tip": "Auto lets ACE Flash decide the natural song length from your lyrics, up to 600 seconds.",
+        "options": [
+          { "value": "0", "label": "Auto (model decides)" },
+          { "value": "30", "label": "0:30 · Short clip" },
+          { "value": "60", "label": "1:00 · Demo" },
+          { "value": "120", "label": "2:00 · Compact song" },
+          { "value": "180", "label": "3:00 · Full song" },
+          { "value": "240", "label": "4:00 · Extended" },
+          { "value": "300", "label": "5:00 · Epic" }
+        ]
+      },
+      {
+        "key": "language",
+        "label": "Vocal Language",
+        "type": "select",
+        "default": "auto",
+        "tip": "Written directly into the ACE Flash song plan. Choose Auto to detect from lyrics.",
+        "options": [
+          { "value": "auto", "label": "Auto (detect from lyrics)" },
+          { "value": "id", "label": "Indonesian (id)" },
+          { "value": "en", "label": "English (en)" },
+          { "value": "ja", "label": "Japanese (ja)" },
+          { "value": "ko", "label": "Korean (ko)" },
+          { "value": "zh", "label": "Mandarin Chinese (zh)" },
+          { "value": "ms", "label": "Malay (ms)" },
+          { "value": "es", "label": "Spanish (es)" },
+          { "value": "fr", "label": "French (fr)" },
+          { "value": "de", "label": "German (de)" },
+          { "value": "pt", "label": "Portuguese (pt)" },
+          { "value": "ar", "label": "Arabic (ar)" },
+          { "value": "hi", "label": "Hindi (hi)" }
+        ]
+      },
+      {
+        "key": "bits",
+        "label": "LM Precision (24 GB Mac)",
+        "type": "select",
+        "default": "4",
+        "tip": "4-bit uses ~7.9 GB for the language model (recommended for 24 GB unified memory).",
+        "options": [
+          { "value": "4", "label": "4-bit · Recommended (24 GB RAM)" },
+          { "value": "8", "label": "8-bit · Higher precision" },
+          { "value": "16", "label": "BF16 · Full (36 GB+ RAM)" }
+        ]
+      },
+      {
+        "key": "bpm",
+        "label": "BPM Override (Optional)",
+        "type": "number",
+        "default": "",
+        "placeholder": "Auto (e.g. 96)",
+        "min": 40,
+        "max": 220,
+        "tip": "Leave blank to let ACE Flash choose tempo, or enter an exact BPM to override the plan."
+      },
+      {
+        "key": "keyscale",
+        "label": "Key Override (Optional)",
+        "type": "text",
+        "default": "",
+        "placeholder": "Auto (e.g. C major, Dm)",
+        "tip": "Leave blank for automatic musical key, or specify e.g. G major, A minor, Bb major."
+      }
+    ]
+  },
+  "presets": [
+    "Indonesian indie pop ballad, warm intimate male vocal, fingerpicked acoustic guitar, Rhodes electric piano, soft live drums, nostalgic midnight atmosphere, 86 BPM",
+    "Modern Indonesian pop rock, expressive female lead vocal, crisp rhythm guitars, punchy live drums, melodic bassline, soaring emotional chorus, 118 BPM",
+    "Warm neo-soul R&B, silky female vocal, vintage Fender Rhodes, deep pocket bass, crisp rimshot drums, subtle horn harmonies, 92 BPM",
+    "Cinematic acoustic folk instrumental, nylon and steel string guitars, lyrical solo cello, upright bass, warm studio room ambience, 84 BPM",
+    "Japanese city pop groove, bright female vocal, slap bass, chorus electric guitar, lush analog brass synth, sparkling 1980s Tokyo night drive, 114 BPM"
+  ],
+  "license": {
+    "name": "ACE Music v1 Flash Community License",
+    "attribution_label": "ACE Music",
+    "attribution_url": "https://acemusic.ai",
+    "repo_url": "https://huggingface.co/ACE-Music/ACE-Music-V1-Flash"
+  }
+}

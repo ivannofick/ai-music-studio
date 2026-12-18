@@ -1,0 +1,63 @@
+{
+  "id": "yue2",
+  "name": "YuE2 · MLX Local",
+  "short_name": "YuE2",
+  "vendor": "HKUST / MAP · Apple MLX",
+  "tagline": "YuE2 on Apple Silicon · style + lyrics + native AR/NAR LoRA to 48 kHz track",
+  "description": "Local MLX implementation of YuE2 with ABC musical score chain-of-thought, SheetSage2 audio-to-cover transcription, and native HuggingFace LoRA adapters.",
+  "category": "music",
+  "execution_mode": "oneshot",
+  "ram_estimate_gb": 14.5,
+  "idle_ram_gb": 0.0,
+  "order": 10,
+  "capabilities": [
+    "lyrics",
+    "instrumental",
+    "abc_score",
+    "cover",
+    "transcribe",
+    "lora"
+  ],
+  "ui_schema": {
+    "style_label": "Style Prompt",
+    "style_placeholder": "Genre, mood, lead voice, instruments, tempo, and language...",
+    "style_hint": "Genre, mood, lead voice, instruments, tempo, and language. YuE2 reads this prompt word for word.",
+    "default_style": "Indie rock, English male lead vocal, jangly electric guitars, live bass and drums, Hammond organ, mid tempo 92 BPM, big anthemic chorus",
+    "fields": [
+      {
+        "key": "mode",
+        "label": "Score Mode (CoT)",
+        "type": "select",
+        "default": "full",
+        "tip": "full writes melody + chord ABC score before audio; melody skips chords; off renders direct audio.",
+        "options": [
+          { "value": "full", "label": "full · melody + chords" },
+          { "value": "melody", "label": "melody · no chords" },
+          { "value": "off", "label": "off · direct audio" }
+        ]
+      },
+      {
+        "key": "steps",
+        "label": "ODE Steps",
+        "type": "select",
+        "default": "32",
+        "tip": "Higher ODE steps yield cleaner acoustic synthesis; 16 or 8 is faster for quick drafts.",
+        "options": [
+          { "value": "32", "label": "32 · standard quality" },
+          { "value": "16", "label": "16 · balanced" },
+          { "value": "8", "label": "8 · fast draft" }
+        ]
+      }
+    ]
+  },
+  "presets": [
+    "Indonesian Indie Folk, warm intimate male solo vocal, fingerpicked acoustic guitar, organic double bass, gentle cajon groove, subtle mellow trumpet, nostalgic 88 BPM",
+    "Indonesian Hipdut Koplo, energetic female lead vocal, syncopated kendang koplo groove, punchy 808 hip-hop bass, catchy synth lead, party vibe 128 BPM",
+    "Vintage jazz swing, sultry female crooner, upright bass, brushed drums, muted trumpet, smoky club piano, 104 BPM",
+    "Cinematic instrumental post-rock, shimmering delay guitars, warm cello section, building live drums, wide atmospheric mix, 96 BPM",
+    "City pop funk, smooth male vocal, slap electric bass, Rhodes electric piano, crisp brass stabs, 112 BPM"
+  ],
+  "license": {
+    "name": "Apache-2.0"
+  }
+}

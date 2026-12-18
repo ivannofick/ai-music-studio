@@ -417,6 +417,7 @@
     $("dawVu").style.width = "0%";
     clearSpectrum();
   }
+  window.pauseDawEditor = () => { if (isPlaying) stopAudio(); };
 
   function startAudio() {
     if (!tracks.length) return;
