@@ -1835,6 +1835,27 @@ class Handler(BaseHTTPRequestHandler):
     def health(self) -> dict:
         project = project_dir(self.cfg)
         venv = venv_bin(project, "mlx-yue")
+        du = shutil.disk_usage(str(project)) if project.is_dir() else None
+        ram_total_gb, ram_used_gb, cpu_pct, chip_name = None, None, None, "Apple Silicon"
+        try:
+            mem_bytes = int(subprocess.run(["sysctl", "-n", "hw.memsize"], capture_output=True, text=True, timeout=2).stdout.strip())
+            ram_total_gb = round(mem_bytes / (1024 ** 3), 1)
+            vm_out = subprocess.run(["vm_stat"], capture_output=True, text=True, timeout=2).stdout
+            ps_m = re.search(r"page size of (\d+) bytes", vm_out)
+            page_sz = int(ps_m.group(1)) if ps_m else 16384
+            pages = {k.strip(): int(v) for k, v in re.findall(r"Pages\s+([^:]+):\s+(\d+)\.", vm_out)}
+            used_pages = pages.get("active", 0) + pages.get("wired down", 0) + pages.get("occupied by compressor", 0)
+            ram_used_gb = round(min(ram_total_gb, (used_pages * page_sz) / (1024 ** 3)), 1)
+        except Exception:
+            pass
+        try:
+            brand = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True, timeout=2).stdout.strip()
+            if brand:
+                chip_name = brand
+            ncpu = os.cpu_count() or 8
+            cpu_pct = min(100, max(0, round((os.getloadavg()[0] / ncpu) * 100)))
+        except Exception:
+            pass
         data = {
             "studio": str(STUDIO_DIR),
             "project": str(project),
@@ -1851,7 +1872,13 @@ class Handler(BaseHTTPRequestHandler):
             "power": ac_status(),
             "jobs": {"queued": sum(1 for j in JOBS.values() if j["state"] == "queued"),
                      "running": sum(1 for j in JOBS.values() if j["state"] == "running")},
-            "disk_free_gb": round(shutil.disk_usage(str(project)).free / 1e9, 1) if project.is_dir() else None,
+            "disk_free_gb": round(du.free / (1024 ** 3), 1) if du else None,
+            "disk_total_gb": round(du.total / (1024 ** 3), 1) if du else None,
+            "disk_used_gb": round(du.used / (1024 ** 3), 1) if du else None,
+            "ram_total_gb": ram_total_gb,
+            "ram_used_gb": ram_used_gb,
+            "cpu_pct": cpu_pct,
+            "chip": chip_name,
         }
         try:
             data["version"] = subprocess.run([str(venv), "--help"], capture_output=True, text=True,

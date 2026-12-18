@@ -1,4 +1,4 @@
-/* YuE2 Studio — Pro Multi-Track Web Audio DAW Editor (/editor) */
+/* AI Music Studio - Pro Multi-Track Web Audio DAW Editor (/editor) */
 (() => {
   const RULER_H = 38;
   const TRACK_H = 96;
@@ -413,13 +413,14 @@
     }
     activeSources = [];
     if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-    $("dawPlay").textContent = "▶ Play";
+    $("dawPlay").textContent = "Play";
     $("dawVu").style.width = "0%";
     clearSpectrum();
   }
 
   function startAudio() {
     if (!tracks.length) return;
+    if (window.pauseGlobalPlayer) window.pauseGlobalPlayer();
     const ctx = ensureAudioCtx();
     stopAudio();
 
@@ -441,7 +442,7 @@
     lastTickCtx = ctx.currentTime;
     activeSources = scheduleTracks(ctx, masterChain.input, startPos, endPos, fx, sharedIR);
     isPlaying = true;
-    $("dawPlay").textContent = "⏸ Pause";
+    $("dawPlay").textContent = "Pause";
 
     const floatBuf = new Float32Array(masterChain.analyser.fftSize);
     const freqBuf = new Uint8Array(masterChain.analyser.frequencyBinCount);
@@ -579,7 +580,7 @@
       $("trEqLow").disabled = $("trEqMid").disabled = $("trEqHigh").disabled = $("trRev").disabled = true;
     }
     if (!sel) {
-      $("dawClipTitle").textContent = tr ? tr.name : "Track/Clip: —";
+      $("dawClipTitle").textContent = tr ? tr.name : "Track/Clip: None";
       $("clipFadeIn").disabled = $("clipFadeOut").disabled = $("clipGain").disabled = true;
       return;
     }
@@ -1063,7 +1064,7 @@
         recStream.getTracks().forEach(t => t.stop());
         recStream = null; mediaRec = null;
         $("dawRec").classList.remove("on");
-        $("dawRec").textContent = "● Rec";
+        $("dawRec").textContent = "Rec";
         stopAudio();
         $("edStatus").textContent = "Memproses rekaman mic…";
         try {
@@ -1090,7 +1091,7 @@
         }
       };
       $("dawRec").classList.add("on");
-      $("dawRec").textContent = "⏹ Stop Rec";
+      $("dawRec").textContent = "Stop Rec";
       $("edStatus").textContent = "Merekam dari Mic… klik Stop Rec jika selesai.";
       mediaRec.start();
       startAudio();
@@ -1117,12 +1118,12 @@
     const defs = STEM_DEFS[model] || STEM_DEFS.htdemucs_6s;
     const cached = (stemsCacheInfo[model] || []).length === defs.length;
     if (!demucsReady) {
-      $("stemsCacheBadge").innerHTML = `<span style="color:var(--accent)">⚠ Demucs belum terpasang di Mac ini (~300 MB). Klik tombol di bawah untuk install otomatis.</span>`;
+      $("stemsCacheBadge").innerHTML = `<span style="color:var(--accent)">Demucs belum terpasang di Mac ini (~300 MB). Klik tombol di bawah untuk install otomatis.</span>`;
       $("stemsGo").textContent = "Install Demucs Sekarang";
     } else {
       $("stemsCacheBadge").innerHTML = cached
-        ? `<span style="color:var(--ok)">● Sudah tersimpan di cache (load instan)</span>`
-        : `<span>○ Belum dipisah — pertama kali akan memproses dengan Demucs lokal (~20–45 detik)</span>`;
+        ? `<span style="color:var(--ok)">Sudah tersimpan di cache (load instan)</span>`
+        : `<span>Belum dipisah: pertama kali akan memproses dengan Demucs lokal (20-45 detik)</span>`;
       $("stemsGo").textContent = cached ? "Load Stems Terpilih" : "Split & Load Stems";
     }
     $("stemsChecks").innerHTML = defs.map(([id, label]) => `
@@ -1427,7 +1428,7 @@
       if (song && song.name === name) {
         stemsCacheInfo = st.models || { htdemucs_6s: [], htdemucs: [] };
         const hasAny = (stemsCacheInfo.htdemucs_6s?.length === 6) || (stemsCacheInfo.htdemucs?.length === 4);
-        $("actStems").textContent = hasAny ? "🎛 Load Stems" : "🎛 Split / Load Stems";
+        $("actStems").textContent = hasAny ? "Load Stems" : "Split / Load Stems";
       }
     }).catch(() => {});
 
@@ -1475,7 +1476,7 @@
           clips: [{ id: cid, start: 0, offset: 0, duration: buf.duration, fadeIn: 0, fadeOut: 0, gain: 1.0 }],
         }];
         selectedTrackId = tid; selectedClipId = cid;
-        $("edStatus").textContent = "Siap! Tekan Spasi untuk Play · Split 4 Stems · ● Rec mic · 📈 Automation.";
+        $("edStatus").textContent = "Siap! Tekan Spasi untuk Play · Split Stems · Rec mic · Automation.";
       }
       playhead = 0; selRange = null;
       undoStack = []; redoStack = [];
@@ -1499,9 +1500,9 @@
     const audioSongs = window.libSongs.filter(s => s.audio);
     const sel = $("edSongSelect");
     const prev = preselectName || (song && song.name) || sel.value;
-    sel.innerHTML = `<option value="">— Pilih lagu dari Library —</option>` + audioSongs.map(s => {
+    sel.innerHTML = `<option value="">Pilih lagu dari Library</option>` + audioSongs.map(s => {
       const m = s.meta || {};
-      const label = `${m.title || s.name}${m.artist ? " — " + m.artist : ""} (${fmtTime(s.audio_seconds)})`;
+      const label = `${m.title || s.name}${m.artist ? " · " + m.artist : ""} (${fmtTime(s.audio_seconds)})`;
       return `<option value="${escHtml(s.name)}">${escHtml(label)}</option>`;
     }).join("");
     if (prev && audioSongs.some(s => s.name === prev)) await selectSong(prev);
