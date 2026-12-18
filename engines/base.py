@@ -588,22 +588,28 @@ class EngineSupervisor:
             self._persist_active_engine()
             return self.snapshot(cfg)
 
-        # Turning ON `engine_id`: enforce mutual exclusion if max_active == 1
-        with self._lock:
-            currently_on = [k for k, v in self._power_states.items() if v in ("on", "starting") and k != engine_id]
-
-        while len(currently_on) >= max_active:
-            victim_id = currently_on.pop(0)
-            victim = self.registry.get(victim_id)
+        # Enforce mutual exclusion ONLY among persistent `service` daemons that hold idle RAM!
+        # Oneshot CLI engines (0 GB idle RAM) can be enabled simultaneously in `/settings` so the user
+        # can freely select among enabled engines in Create without triggering unexpected ON/OFF toggles.
+        if ad.execution_mode == "service":
             with self._lock:
-                self._power_states[victim_id] = "stopping"
-            if victim is not None:
-                try:
-                    victim.stop_service(cfg)
-                except Exception:
-                    pass
-            with self._lock:
-                self._power_states[victim_id] = "off"
+                service_on = [
+                    k for k, v in self._power_states.items()
+                    if v in ("on", "starting") and k != engine_id
+                    and (self.registry.get(k) is not None and self.registry.get(k).execution_mode == "service")
+                ]
+            while len(service_on) >= max_active:
+                victim_id = service_on.pop(0)
+                victim = self.registry.get(victim_id)
+                with self._lock:
+                    self._power_states[victim_id] = "stopping"
+                if victim is not None:
+                    try:
+                        victim.stop_service(cfg)
+                    except Exception:
+                        pass
+                with self._lock:
+                    self._power_states[victim_id] = "off"
 
         with self._lock:
             self._power_states[engine_id] = "starting"
@@ -619,6 +625,19 @@ class EngineSupervisor:
 
         with self._lock:
             self._power_states[engine_id] = "on"
+            self._active_engine_id = engine_id
+        self._persist_active_engine()
+        return self.snapshot(cfg)
+
+    def select_active_engine(self, engine_id: str) -> dict[str, Any]:
+        """Switch active workspace among engines that are ALREADY powered ON in /settings (never auto-powers ON an OFF engine)."""
+        ad = self.registry.get(engine_id)
+        if ad is None:
+            raise ValueError(f"Engine '{engine_id}' tidak ditemukan.")
+        cfg = self._get_cfg()
+        if self.power_state(engine_id, cfg) != "on":
+            raise ValueError(f"Engine '{ad.name}' sedang OFF. Hidupkan terlebih dahulu di halaman Studio tools (/settings).")
+        with self._lock:
             self._active_engine_id = engine_id
         self._persist_active_engine()
         return self.snapshot(cfg)

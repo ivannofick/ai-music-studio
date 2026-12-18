@@ -1834,6 +1834,11 @@ class Handler(BaseHTTPRequestHandler):
                 body = self.json_body()
                 snap = SUPERVISOR.register_custom_engine(body)
                 return self.send_json(snap, 201)
+            if path == "/api/engines/select":
+                body = self.json_body()
+                eid = str(body.get("id") or "").strip()
+                snap = SUPERVISOR.select_active_engine(eid)
+                return self.send_json(snap)
             if path.startswith("/api/engines/") and path.endswith("/toggle"):
                 parts = path.split("/")
                 if len(parts) == 5:

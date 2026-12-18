@@ -329,17 +329,17 @@
   }
   .ums-form-head {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
   }
   .engine-pill {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     padding: 4px 10px;
-    border-radius: 999px;
-    font-size: 11px;
+    border-radius: 7px;
+    font-size: 11.5px;
     font-weight: 600;
     background: var(--ok-bg);
     color: var(--ok);
@@ -357,30 +357,49 @@
     border-color: var(--line-strong);
   }
 
-  /* Compact Create Engine Strip + Clean Offline State */
-  .eng-strip {
-    display: flex;
+  /* Header Engine Switcher (Only shows engines powered ON in /settings; zero capsule slop) */
+  .head-eng-ctrl {
+    display: inline-flex;
     align-items: center;
-    gap: 7px;
-    padding: 6px 8px;
-    border-radius: 11px;
-    background: var(--panel);
-    border: 1px solid var(--line);
+    gap: 6px;
+    flex-shrink: 0;
   }
-  .eng-strip select {
-    flex: 1;
-    min-width: 0;
-    height: 32px;
-    padding: 0 28px 0 10px;
-    font-size: 12.5px;
-    font-weight: 600;
-    background-color: var(--panel2);
+  .head-eng-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 10px;
     border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--text);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: border-color 0.14s, background 0.14s;
+  }
+  .head-eng-badge:hover {
+    border-color: var(--line-strong);
+    background: var(--panel2);
+  }
+  .head-eng-select {
+    width: auto;
+    max-width: 190px;
+    height: 30px;
+    padding: 0 26px 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background-color: var(--panel);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
   }
   .eng-pwr-btn {
-    min-width: 68px;
+    min-width: 78px;
     height: 32px;
-    padding: 0 11px;
+    padding: 0 12px;
     border-radius: 8px;
     border: 1px solid var(--line-strong);
     background: var(--panel2);
@@ -404,44 +423,22 @@
     color: var(--ok);
     border-color: var(--ok-border);
   }
-  .eng-idle-stage {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 36px 22px;
-    gap: 12px;
-    border-radius: 14px;
+  .eng-standby-pane {
+    padding: 24px 18px;
+    border-radius: 12px;
     background: var(--panel);
     border: 1px solid var(--line);
-    margin-top: 4px;
-  }
-  .eng-idle-icon {
-    width: 46px;
-    height: 46px;
-    border-radius: 13px;
-    background: var(--panel2);
-    border: 1px solid var(--line-strong);
-    color: var(--muted);
     display: flex;
-    align-items: center;
-    justify-content: center;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
   }
-  .eng-idle-stage h3 {
+  .eng-standby-pane h3 {
     margin: 0;
-    font-size: 14.5px;
+    font-size: 14px;
     font-weight: 700;
     color: var(--text);
     letter-spacing: -0.01em;
-  }
-  .eng-idle-pills {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
-    margin-top: 4px;
   }
 
   /* Studio Tools (/settings) Tabbed Layout & Unified Engine Cards */
@@ -573,7 +570,7 @@
     border: 1px solid var(--line);
   }
   @media (max-width: 720px) {
-    .eng-pwr-btn, .eng-strip select, .set-tab { min-height: 44px; }
+    .eng-pwr-btn, .head-eng-badge, .head-eng-select, .set-tab { min-height: 44px; }
     .set-tabs { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
   }
 
@@ -1729,41 +1726,37 @@
           <div class="ums-pane-form">
             <div class="ums-form-scroll">
               <div class="ums-form-head">
-                <div>
-                  <h2 class="view-title">Create music</h2>
-                  <div class="sub" id="createEngineTagline" style="margin-bottom:0">Local multi-engine studio on Apple Silicon · 48 kHz track</div>
+                <div style="min-width:0;flex:1">
+                  <h2 class="view-title">Create</h2>
+                  <div class="sub" id="createEngineTagline" style="margin:2px 0 0">48 kHz local track</div>
                 </div>
-                <span class="engine-pill" id="createEngineBadge"><span class="dot ok" style="margin-right:2px"></span>Ready</span>
-              </div>
-
-              <!-- SLEEK 1-ROW ENGINE SWITCHER STRIP -->
-              <div class="eng-strip" id="engineSwitchBox">
-                <label for="createEngineSelect" class="sr-only">Select AI Engine</label>
-                <select id="createEngineSelect" aria-label="Select AI Engine"></select>
-                <button type="button" class="eng-pwr-btn" id="createEnginePowerBtn" aria-pressed="false">
-                  <span class="dot" id="createEnginePowerDot" style="margin:0;width:6px;height:6px"></span>
-                  <span id="createEnginePowerLabel">OFF</span>
-                </button>
-                <button type="button" class="icon-btn" id="btnManageEngines" aria-label="Manage AI engines in Studio tools" title="Manage AI engines &amp; 1-click setup">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4"/></svg>
-                </button>
+                <div class="head-eng-ctrl">
+                  <!-- Shown when 0 or 1 engine is ON in /settings (click opens /settings AI Engines) -->
+                  <button type="button" class="head-eng-badge" id="createEngineBadge" title="Manage AI engines in Studio tools">
+                    <span class="dot ok" id="createEngineDot" style="margin:0"></span>
+                    <span id="createEngineLabel">YuE2</span>
+                  </button>
+                  <!-- Shown ONLY when 2+ engines are powered ON simultaneously in /settings -->
+                  <label for="createActiveSelect" class="sr-only">Active engine</label>
+                  <select id="createActiveSelect" class="head-eng-select hide" aria-label="Switch active engine"></select>
+                  <button type="button" class="icon-btn" id="btnManageEngines" aria-label="Open AI Engines in Studio tools" title="Power engines ON or OFF in Studio tools">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4"/></svg>
+                  </button>
+                </div>
               </div>
 
               <div id="engineAttributionBar" class="eng-attrib hide" role="note"></div>
 
-              <!-- CLEAN CENTERED STANDBY STATE WHEN ALL ENGINES ARE OFF -->
-              <div id="createIdleNotice" class="eng-idle-stage hide" role="status">
-                <div class="eng-idle-icon" aria-hidden="true">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>
-                </div>
-                <h3>AI Engine Standby · 0 GB RAM</h3>
-                <p class="field-hint" style="max-width:300px">All generation models are unloaded so unified memory stays free. Pick an engine below to power on its workspace, or keep playing &amp; editing in Library and DAW.</p>
-                <div class="eng-idle-pills" id="idleQuickEngines"></div>
+              <!-- STANDBY STATE: Engines are turned ON/OFF exclusively from /settings -->
+              <div id="createIdleNotice" class="eng-standby-pane hide" role="status">
+                <h3>No Active AI Engine (0 GB RAM)</h3>
+                <p class="field-hint">All generation engines are currently turned OFF in Studio tools. Library, Global Player, and Studio DAW remain ready.</p>
+                <button type="button" class="primary" id="btnIdleOpenSettings">Open Engine Controls</button>
               </div>
 
               <div id="createSetupBanner" class="setup-banner hide" role="status">
                 <span id="createSetupText">Engine atau FFmpeg belum terpasang.</span>
-                <button type="button" class="mini accent" id="createGoSettings">Buka Setup</button>
+                <button type="button" class="mini accent" id="createGoSettings">Open Setup</button>
               </div>
 
               <div id="createActiveForm" style="display:flex;flex-direction:column;gap:12px">
@@ -2799,81 +2792,62 @@ function readDynamicEngineParams(eng) {
   return out;
 }
 
+function openEngineSettings() {
+  switchView("settings", true);
+  switchSettingsTab("engines");
+}
+
+async function selectActiveWorkspaceEngine(engineId) {
+  saveCurrentEngineDraft();
+  try {
+    const snap = await api("/api/engines/select", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: engineId }),
+    });
+    applyEngineSnapshot(snap);
+    loadHealth();
+  } catch (err) {
+    alert(err.message || String(err));
+  }
+}
+
 function renderEngineSwitchboards() {
-  /* 1. Sleek 1-Row Create Engine Strip */
-  const sel = $("createEngineSelect");
-  const pwrBtn = $("createEnginePowerBtn");
-  const pwrDot = $("createEnginePowerDot");
-  const pwrLbl = $("createEnginePowerLabel");
+  /* 1. Create Header Control: STRICTLY sourced from engines powered ON in /settings (never auto-powers ON an OFF engine!) */
+  const onEngines = engineCatalog.filter(e => e.power === "on");
   const active = getActiveEngineObj();
+  const badgeBtn = $("createEngineBadge");
+  const badgeDot = $("createEngineDot");
+  const badgeLbl = $("createEngineLabel");
+  const actSel = $("createActiveSelect");
 
-  if (sel && engineCatalog.length) {
-    const prevVal = sel.value;
-    const chosenId = active ? active.id : (engineCatalog.some(e => e.id === prevVal) ? prevVal : engineCatalog[0].id);
-    sel.innerHTML = engineCatalog.map(e => {
-      const stateTag = !e.installed ? "Needs Setup" : (e.power === "on" ? "ON" : "OFF");
-      return `<option value="${escHtml(e.id)}" ${e.id === chosenId ? "selected" : ""}>${escHtml(e.name)} (${stateTag})</option>`;
-    }).join("");
+  if (badgeBtn) badgeBtn.onclick = openEngineSettings;
+  if ($("btnIdleOpenSettings")) $("btnIdleOpenSettings").onclick = openEngineSettings;
 
-    const selectedEng = engineCatalog.find(e => e.id === sel.value) || engineCatalog[0];
-    if (pwrBtn && selectedEng) {
-      const isOn = selectedEng.power === "on";
-      const isBusy = engineTogglingId === selectedEng.id || selectedEng.power === "starting" || selectedEng.power === "stopping";
-      pwrBtn.disabled = isBusy;
-      pwrBtn.classList.toggle("on", isOn && selectedEng.installed);
-      pwrBtn.setAttribute("aria-pressed", isOn ? "true" : "false");
-      if (!selectedEng.installed) {
-        pwrDot.className = "dot warn";
-        pwrLbl.textContent = "Setup";
-        pwrBtn.setAttribute("aria-label", `Install ${selectedEng.name}`);
-      } else {
-        pwrDot.className = "dot " + (isOn ? "ok" : "");
-        pwrLbl.textContent = isBusy ? (isOn ? "Stopping..." : "Starting...") : (isOn ? "ON" : "OFF");
-        pwrBtn.setAttribute("aria-label", isOn ? `Turn off ${selectedEng.name}` : `Turn on ${selectedEng.name}`);
-      }
-      pwrBtn.onclick = () => {
-        const cur = engineCatalog.find(e => e.id === sel.value);
-        if (!cur) return;
-        if (!cur.installed) {
-          switchView("settings", true);
-          switchSettingsTab("engines");
-          return;
-        }
-        toggleEnginePower(cur.id);
-      };
+  if (onEngines.length <= 1) {
+    if (actSel) actSel.classList.add("hide");
+    if (badgeBtn) badgeBtn.classList.remove("hide");
+    if (!active) {
+      if (badgeDot) badgeDot.className = "dot";
+      if (badgeLbl) badgeLbl.textContent = "No Engine ON";
+    } else {
+      if (badgeDot) badgeDot.className = "dot " + (active.installed ? "ok" : "bad");
+      if (badgeLbl) badgeLbl.textContent = active.short_name;
     }
-
-    sel.onchange = () => {
-      const nextEng = engineCatalog.find(e => e.id === sel.value);
-      if (!nextEng) return;
-      if (nextEng.installed && nextEng.power !== "on") {
-        /* Picking another installed engine from the dropdown powers it ON right away */
-        toggleEnginePower(nextEng.id);
-      } else {
-        renderEngineSwitchboards();
-      }
-    };
+  } else {
+    /* 2+ engines are ON in /settings: show clean selector of ONLY those ON engines */
+    if (badgeBtn) badgeBtn.classList.add("hide");
+    if (actSel) {
+      actSel.classList.remove("hide");
+      const curId = active ? active.id : onEngines[0].id;
+      actSel.innerHTML = onEngines.map(e =>
+        `<option value="${escHtml(e.id)}" ${e.id === curId ? "selected" : ""}>${escHtml(e.short_name)}</option>`
+      ).join("");
+      actSel.onchange = () => selectActiveWorkspaceEngine(actSel.value);
+    }
   }
 
-  /* 2. Quick Power-On Pills inside Standby Stage (when all engines are OFF) */
-  const idlePills = $("idleQuickEngines");
-  if (idlePills) {
-    idlePills.innerHTML = engineCatalog.map(e => {
-      const isBusy = engineTogglingId === e.id;
-      if (e.installed) {
-        return `<button type="button" class="primary" data-idle-on="${escHtml(e.id)}" ${isBusy ? "disabled" : ""}>${isBusy ? "Starting..." : `Power ON ${escHtml(e.short_name)}`}</button>`;
-      }
-      return `<button type="button" class="ghost" data-idle-setup="${escHtml(e.id)}">Install ${escHtml(e.short_name)}</button>`;
-    }).join("");
-    idlePills.querySelectorAll("[data-idle-on]").forEach(b => {
-      b.onclick = () => toggleEnginePower(b.dataset.idleOn);
-    });
-    idlePills.querySelectorAll("[data-idle-setup]").forEach(b => {
-      b.onclick = () => { switchView("settings", true); switchSettingsTab("engines"); };
-    });
-  }
-
-  /* 3. Unified AI Engine Cards in Studio Tools (/settings -> Tab 1) */
+  /* 2. Unified AI Engine Cards in Studio Tools (/settings -> Tab 1: the sole place to turn engines ON/OFF) */
   const grid = $("settingsEngineCards");
   if (grid) {
     if (!engineCatalog.length) {
@@ -2882,8 +2856,9 @@ function renderEngineSwitchboards() {
       const activeSetupJob = window.__setupStatus?.active_job;
       grid.innerHTML = engineCatalog.map(e => {
         const isOn = e.power === "on";
+        const isActiveWs = active && active.id === e.id;
         const isBusy = engineTogglingId === e.id || e.power === "starting" || e.power === "stopping";
-        const ramTxt = e.ram_estimate_gb ? `~${e.ram_estimate_gb} GB peak` : "Local";
+        const ramTxt = e.ram_estimate_gb ? `${e.ram_estimate_gb} GB peak` : "Local";
         const idleTxt = e.execution_mode === "oneshot" ? "0 GB idle" : `${e.idle_ram_gb || 4} GB daemon`;
         const canDelete = !["yue2", "ace_flash"].includes(e.id);
         const caps = (e.capabilities || []).slice(0, 6);
@@ -2897,7 +2872,7 @@ function renderEngineSwitchboards() {
               </div>
               <span class="engine-pill ${isOn ? "" : (e.installed ? "off" : "bad")}">
                 <span class="dot ${isOn ? "ok" : (e.installed ? "" : "bad")}" style="margin-right:2px"></span>
-                ${isOn ? "ACTIVE" : (e.installed ? "STANDBY" : "NOT INSTALLED")}
+                ${isOn ? (isActiveWs ? "ON · Active" : "ON") : (e.installed ? "OFF" : "Not Installed")}
               </span>
             </div>
             <p class="eng-card-desc">${escHtml(e.description || e.tagline || "Local AI audio generation engine.")}</p>
@@ -2911,6 +2886,9 @@ function renderEngineSwitchboards() {
                 ${!e.installed && e.can_install
                   ? `<button type="button" class="primary" style="padding:6px 12px;font-size:12px" data-card-install="${escHtml(e.id)}" ${activeSetupJob ? "disabled" : ""}>Install ${escHtml(e.short_name)}</button>`
                   : ""}
+                ${e.installed && isOn && !isActiveWs
+                  ? `<button type="button" class="ghost" style="padding:5px 10px;font-size:11.5px" data-eng-use="${escHtml(e.id)}">Use in Create</button>`
+                  : ""}
                 ${e.installed ? `<button type="button"
                   class="eng-pwr-btn ${isOn ? "on" : ""}"
                   data-eng-toggle="${escHtml(e.id)}"
@@ -2918,7 +2896,7 @@ function renderEngineSwitchboards() {
                   aria-label="${isOn ? `Turn off ${escHtml(e.name)}` : `Turn on ${escHtml(e.name)}`}"
                   ${isBusy ? "disabled" : ""}>
                   <span class="dot ${isOn ? "ok" : ""}" style="margin:0;width:6px;height:6px"></span>
-                  <span>${isBusy ? (isOn ? "Stopping..." : "Starting...") : (isOn ? "Power ON" : "Power OFF")}</span>
+                  <span>${isBusy ? (isOn ? "Stopping..." : "Starting...") : (isOn ? "ON" : "OFF")}</span>
                 </button>` : ""}
                 ${canDelete ? `<button type="button" class="mini danger" data-eng-del="${escHtml(e.id)}">Remove</button>` : ""}
               </div>
@@ -2928,6 +2906,12 @@ function renderEngineSwitchboards() {
 
       grid.querySelectorAll("[data-eng-toggle]").forEach(btn => {
         btn.onclick = () => toggleEnginePower(btn.dataset.engToggle);
+      });
+      grid.querySelectorAll("[data-eng-use]").forEach(btn => {
+        btn.onclick = async () => {
+          await selectActiveWorkspaceEngine(btn.dataset.engUse);
+          switchView("create", true);
+        };
       });
       grid.querySelectorAll("[data-card-install]").forEach(btn => {
         btn.onclick = () => triggerSetupInstall(btn.dataset.cardInstall);
@@ -2952,18 +2936,13 @@ function renderEngineSwitchboards() {
 
 function renderActiveEngineWorkspace() {
   const active = getActiveEngineObj();
-  const badge = $("createEngineBadge");
 
   if (!active) {
     if (currentRenderedEngineId !== "__off__") {
       saveCurrentEngineDraft();
       currentRenderedEngineId = "__off__";
     }
-    if ($("createEngineTagline")) $("createEngineTagline").textContent = "Standby · 0 GB unified memory used";
-    if (badge) {
-      badge.className = "engine-pill off";
-      badge.innerHTML = `<span class="dot" style="margin-right:2px"></span>Standby · 0 GB`;
-    }
+    if ($("createEngineTagline")) $("createEngineTagline").textContent = "Standby · 0 GB RAM";
     if ($("createIdleNotice")) $("createIdleNotice").classList.remove("hide");
     if ($("createActiveForm")) $("createActiveForm").classList.add("hide");
     if ($("engineAttributionBar")) $("engineAttributionBar").classList.add("hide");
@@ -2978,16 +2957,11 @@ function renderActiveEngineWorkspace() {
   if ($("createCtaBar")) $("createCtaBar").classList.remove("hide");
   if ($("go") && !activeJob) {
     $("go").disabled = false;
-    $("go").querySelector("span").textContent = `Create with ${active.short_name}`;
+    $("go").querySelector("span").textContent = `Create`;
   }
 
-  const ready = !!active.installed;
-  if (badge) {
-    badge.className = "engine-pill" + (ready ? "" : " bad");
-    badge.innerHTML = `<span class="dot ${ready ? "ok" : "bad"}" style="margin-right:2px"></span>${escHtml(active.short_name)} · ${ready ? "ON" : "Setup needed"}`;
-  }
   if ($("createEngineTagline")) {
-    $("createEngineTagline").textContent = active.tagline || `${active.name} · 48 kHz track`;
+    $("createEngineTagline").textContent = `${active.name} · 48 kHz local audio`;
   }
 
   /* License attribution bar (e.g. ACE Music Community License requires clickable "ACE Music" -> https://acemusic.ai) */
@@ -3151,7 +3125,7 @@ async function toggleEnginePower(engineId) {
   }
 }
 
-if ($("btnManageEngines")) $("btnManageEngines").onclick = () => switchView("settings", true);
+if ($("btnManageEngines")) $("btnManageEngines").onclick = openEngineSettings;
 
 /* Segmented Studio / Cover / Simple Switcher */
 document.querySelectorAll(".seg-tab").forEach(tab => tab.onclick = () => {
