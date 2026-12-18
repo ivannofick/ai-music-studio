@@ -541,24 +541,18 @@
     gap: 8px;
     flex-wrap: wrap;
   }
-  .eng-attrib {
+  .eng-attrib-inline {
     font-size: 11px;
     color: var(--muted);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 7px 11px;
-    border-radius: 9px;
-    background: var(--panel);
-    border: 1px solid var(--line);
+    margin-top: 2px;
   }
-  .eng-attrib a {
-    color: var(--accent);
+  .eng-attrib-inline a {
+    color: var(--muted);
     font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 2px;
   }
+  .eng-attrib-inline a:hover { color: var(--text); }
   .now-play-bridge {
     display: flex;
     align-items: center;
@@ -1729,6 +1723,7 @@
                 <div style="min-width:0;flex:1">
                   <h2 class="view-title">Create</h2>
                   <div class="sub" id="createEngineTagline" style="margin:2px 0 0">48 kHz local track</div>
+                  <div id="engineAttributionBar" class="eng-attrib-inline hide" role="note"></div>
                 </div>
                 <div class="head-eng-ctrl">
                   <!-- Shown when 0 or 1 engine is ON in /settings (click opens /settings AI Engines) -->
@@ -1744,8 +1739,6 @@
                   </button>
                 </div>
               </div>
-
-              <div id="engineAttributionBar" class="eng-attrib hide" role="note"></div>
 
               <!-- STANDBY STATE: Engines are turned ON/OFF exclusively from /settings -->
               <div id="createIdleNotice" class="eng-standby-pane hide" role="status">
@@ -2964,15 +2957,13 @@ function renderActiveEngineWorkspace() {
     $("createEngineTagline").textContent = `${active.name} · 48 kHz local audio`;
   }
 
-  /* License attribution bar (e.g. ACE Music Community License requires clickable "ACE Music" -> https://acemusic.ai) */
+  /* Subtle 1-line attribution link (only when active engine requires license credit, e.g. ACE Music) */
   const lic = active.license || {};
   const attrBar = $("engineAttributionBar");
   if (attrBar) {
     if (lic.attribution_url && lic.attribution_label) {
       attrBar.classList.remove("hide");
-      attrBar.innerHTML = `
-        <span>Powered by <a href="${escHtml(lic.attribution_url)}" target="_blank" rel="noopener noreferrer">${escHtml(lic.attribution_label)}</a> (${escHtml(lic.name || "Community License")})</span>
-        ${lic.repo_url ? `<a href="${escHtml(lic.repo_url)}" target="_blank" rel="noopener noreferrer">Model Card</a>` : ""}`;
+      attrBar.innerHTML = `Engine by <a href="${escHtml(lic.attribution_url)}" target="_blank" rel="noopener noreferrer">${escHtml(lic.attribution_label)}</a>`;
     } else {
       attrBar.classList.add("hide");
       attrBar.innerHTML = "";
@@ -3679,10 +3670,11 @@ async function toggleStarSong(songObj) {
 }
 
 async function loadSongIntoStudio(songObj) {
+  /* Never auto-toggle ON an OFF engine! Only switch active workspace if the song's engine is ALREADY powered ON in /settings */
   if (songObj.engine && songObj.engine !== activeEngineId) {
-    const targetEng = engineCatalog.find(e => e.id === songObj.engine);
-    if (targetEng && targetEng.installed && targetEng.power !== "on") {
-      await toggleEnginePower(targetEng.id);
+    const targetEng = engineCatalog.find(e => e.id === songObj.engine && e.power === "on");
+    if (targetEng) {
+      await selectActiveWorkspaceEngine(targetEng.id);
     }
   }
   if (songObj.style) $("style").value = songObj.style;
