@@ -663,12 +663,36 @@
   .track-actions {
     display: flex;
     align-items: center;
-    gap: 6px;
-    margin-top: 3px;
+    gap: 4px;
+    margin-top: 4px;
     flex-wrap: wrap;
   }
+  .t-act {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--muted);
+    border-radius: 7px;
+    padding: 4px 8px;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background 0.14s, color 0.14s, border-color 0.14s;
+  }
+  .t-act:hover {
+    background: var(--panel2);
+    border-color: var(--line);
+    color: var(--text);
+  }
+  .t-act.starred { color: var(--accent); }
+  .t-act svg { width: 13.5px; height: 13.5px; flex-shrink: 0; }
 
   /* Right Pane: Docked Song Details Inspector */
+  .insp-backdrop {
+    display: none;
+  }
   .ums-pane-inspector {
     border-left: 1px solid var(--line);
     background: var(--panel);
@@ -684,15 +708,152 @@
     justify-content: space-between;
     gap: 8px;
   }
-  .insp-head h2, .insp-head h3 { margin: 0; font-size: 13.5px; font-weight: 700; color: var(--text); }
+  .insp-head h2, .insp-head h3 { margin: 0; font-size: 13.5px; font-weight: 700; color: var(--text); letter-spacing: -0.01em; }
   .insp-scroll {
     flex: 1;
     overflow-y: auto;
-    padding: 14px 16px 24px;
+    padding: 16px 16px 28px;
     display: flex;
     flex-direction: column;
     gap: 14px;
   }
+  .insp-hero {
+    display: flex;
+    gap: 13px;
+    align-items: center;
+  }
+  .insp-art {
+    width: 72px;
+    height: 72px;
+    flex: 0 0 72px;
+    border-radius: 12px;
+    overflow: hidden;
+    position: relative;
+    border: 1px solid var(--line-strong);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  }
+  .insp-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .insp-artist-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .insp-artist-name { color: var(--accent); font-weight: 600; }
+  .insp-meta-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 6px;
+  }
+  .insp-chip {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--panel2);
+    border: 1px solid var(--line);
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .insp-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .insp-btn {
+    height: 31px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--panel2);
+    color: var(--text);
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background 0.14s, border-color 0.14s, color 0.14s;
+  }
+  .insp-btn:hover { border-color: var(--line-strong); background: var(--bg); }
+  .insp-btn.play {
+    background: var(--accent-solid);
+    border-color: var(--accent-solid);
+    color: #ffffff;
+    padding: 0 13px;
+  }
+  .insp-btn.play:hover { filter: brightness(1.1); }
+  .insp-btn svg { width: 13px; height: 13px; flex-shrink: 0; }
+  .insp-block {
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 11px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .insp-block-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .insp-style-body {
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--text);
+    word-break: break-word;
+  }
+  .insp-lyrics-body {
+    font-size: 12.5px;
+    line-height: 1.68;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .insp-lyrics-body .lyr-sec {
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 11.5px;
+    letter-spacing: 0.02em;
+  }
+  .insp-note-in {
+    background: var(--panel) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 8px !important;
+    padding: 7px 10px !important;
+    font-size: 12px !important;
+    line-height: 1.45 !important;
+    resize: none !important;
+  }
+  .score-sheet {
+    background: #f8fafc;
+    color: #0f172a;
+    border-radius: 9px;
+    padding: 10px 10px 8px;
+    border: 1px solid var(--line);
+    overflow-x: auto;
+  }
+  .create-mob-switch { display: none; }
 
   /* Common Form & Card Primitives */
   .grid { display: grid; grid-template-columns: minmax(340px, 1fr) minmax(300px, 420px); gap: 20px; align-items: start; }
@@ -978,27 +1139,79 @@
 
   /* 3-Stage Responsive Breakpoints (Layoutmobile R-03) */
   @media (max-width: 1260px) {
-    .ums-create-shell { grid-template-columns: 380px minmax(280px, 1fr); }
+    .ums-create-shell, .ums-create-shell.no-inspector { grid-template-columns: 380px minmax(280px, 1fr); }
+    .insp-backdrop.open {
+      display: block;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(3px);
+      z-index: 56;
+    }
     .ums-pane-inspector {
-      position: fixed; top: 0; right: 0; bottom: 72px; width: min(380px, 92vw);
-      z-index: 55; box-shadow: var(--shadow-elev);
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      bottom: 84px;
+      width: min(400px, calc(100vw - 24px));
+      border: 1px solid var(--line-strong);
+      border-radius: 16px;
+      z-index: 58;
+      box-shadow: var(--shadow-elev);
+      overflow: hidden;
     }
   }
   @media (max-width: 960px) {
     .grid, .set-grid, .daw-fx-grid { grid-template-columns: 1fr; }
     .daw-timeline { grid-template-columns: 168px 1fr; }
     .side { width: 184px; flex: 0 0 184px; }
+    .ums-create-shell, .ums-create-shell.no-inspector { grid-template-columns: 340px minmax(250px, 1fr); }
   }
   @media (max-width: 780px) {
     body { overflow: auto; }
     .studio-root { height: auto; min-height: 100dvh; grid-template-rows: 1fr auto auto; overflow: visible; }
     .app { flex-direction: column; overflow: visible; }
     .side { display: none; }
-    main { overflow: visible; padding-bottom: 148px; }
+    main { overflow: visible; padding-bottom: 136px; }
     #view-create { height: auto; overflow: visible; }
+    .create-mob-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      margin: 10px 14px 0;
+      padding: 3px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    .create-mob-tab {
+      min-height: 38px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .create-mob-tab.on {
+      background: var(--panel2);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
     .ums-create-shell, .ums-create-shell.no-inspector { grid-template-columns: 1fr; height: auto; }
-    .ums-pane-form { border-right: none; border-bottom: 1px solid var(--line); }
+    .ums-create-shell[data-mobpane="tracks"] .ums-pane-form { display: none; }
+    .ums-create-shell[data-mobpane="compose"] .ums-pane-feed { display: none; }
+    .ums-pane-form { border-right: none; }
     .ums-form-scroll, .feed-scroll { overflow: visible; }
+    .ums-pane-inspector {
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      bottom: 128px;
+      width: auto;
+      border-radius: 16px;
+    }
     .meta-grid, .row { grid-template-columns: 1fr; }
     .gplayer {
       position: fixed; left: 0; right: 0; bottom: 56px; height: 64px;
@@ -1017,7 +1230,7 @@
     }
     .mob-nav a.on { color: var(--accent); }
     .mob-nav svg { width: 18px; height: 18px; }
-    button, .pill, .tag-chip, .seg-tab, .daw-btn { min-height: 40px; }
+    .btn-ums-create, .seg-tab { min-height: 42px; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1086,7 +1299,11 @@
     <main id="mainContent">
       <!-- 1. CREATE (UMS 3-Pane Split Workspace) -->
       <section id="view-create" aria-label="Create music">
-        <div class="ums-create-shell" id="createShell">
+        <div class="create-mob-switch" id="createMobSwitch" role="tablist" aria-label="Switch compose or tracks">
+          <button type="button" role="tab" aria-selected="true" class="create-mob-tab on" data-mpane="compose">Compose</button>
+          <button type="button" role="tab" aria-selected="false" class="create-mob-tab" data-mpane="tracks" id="mobTracksTab">Tracks</button>
+        </div>
+        <div class="ums-create-shell no-inspector" id="createShell" data-mobpane="compose">
           <!-- LEFT PANE: Studio Brief -->
           <div class="ums-pane-form">
             <div class="ums-form-scroll">
@@ -1308,15 +1525,13 @@ come back to my street, come back to my voice</textarea>
           </div>
 
           <!-- RIGHT PANE: Docked Song Details Inspector -->
-          <aside class="ums-pane-inspector" id="inspectorPane" aria-label="Song details">
+          <div class="insp-backdrop" id="inspectorBackdrop" aria-hidden="true"></div>
+          <aside class="ums-pane-inspector hide" id="inspectorPane" aria-label="Song details">
             <div class="insp-head">
               <h3>Song Details</h3>
-              <div style="display:flex;gap:4px">
-                <button type="button" class="mini" id="inspOpenFull" title="Open full metadata &amp; mastering dialog">Full Edit</button>
-                <button type="button" class="icon-btn" id="inspClose" aria-label="Close song details">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
-                </button>
-              </div>
+              <button type="button" class="icon-btn" id="inspClose" aria-label="Close song details" title="Close">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+              </button>
             </div>
             <div class="insp-scroll" id="inspBody">
               <div class="empty">Select any track from the list to view its lyrics, chord score, notes, and quick actions.</div>
@@ -1893,24 +2108,58 @@ function hashStr(str) {
 }
 function buildCoverSvg(seedStr, size = 58) {
   const h = hashStr(seedStr || "song");
-  const palettes = [
-    ["#7c2d12", "#be185d", "#fda4af"],
-    ["#1e3a8a", "#6d28d9", "#93c5fd"],
-    ["#064e3b", "#0f766e", "#6ee7b7"],
-    ["#713f12", "#b45309", "#fde68a"],
-    ["#831843", "#4c1d95", "#f9a8d4"],
-    ["#1f2937", "#be123c", "#fda4af"],
+  const scenes = [
+    { sky1: "#0f172a", sky2: "#be185d", sky3: "#fb923c", sun: "#fde047", hill1: "#1e1b4b", hill2: "#09090b", accent: "#f472b6" },
+    { sky1: "#091526", sky2: "#0e7490", sky3: "#6ee7b7", sun: "#fef08a", hill1: "#083344", hill2: "#042f2e", accent: "#38bdf8" },
+    { sky1: "#1e1b4b", sky2: "#6d28d9", sky3: "#ec4899", sun: "#fbcfe8", hill1: "#2e1065", hill2: "#09090b", accent: "#c084fc" },
+    { sky1: "#1c1917", sky2: "#9a3412", sky3: "#f59e0b", sun: "#fef3c7", hill1: "#431407", hill2: "#0c0a09", accent: "#fbbf24" },
+    { sky1: "#022c22", sky2: "#047857", sky3: "#a3e635", sun: "#ecfccb", hill1: "#064e3b", hill2: "#021814", accent: "#34d399" },
+    { sky1: "#18181b", sky2: "#9f1239", sky3: "#fda4af", sun: "#fff1f2", hill1: "#4c0519", hill2: "#09090b", accent: "#fb7185" },
   ];
-  const [c1, c2, c3] = palettes[h % palettes.length];
-  const cx = 14 + (h % 28);
-  const cy = 14 + ((h >> 5) % 28);
-  const gid = "g_" + (h % 99999);
-  return `<svg width="${size}" height="${size}" viewBox="0 0 56 56" aria-hidden="true">
-    <defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs>
-    <rect width="56" height="56" fill="url(#${gid})"/>
-    <circle cx="${cx}" cy="${cy}" r="18" fill="${c3}" fill-opacity="0.22"/>
-    <circle cx="28" cy="28" r="8" fill="none" stroke="${c3}" stroke-opacity="0.55" stroke-width="1.5"/>
-    <circle cx="28" cy="28" r="2.2" fill="${c3}" fill-opacity="0.8"/>
+  const sc = scenes[h % scenes.length];
+  const variant = (h >>> 3) % 3;
+  const uid = "cv_" + (h % 999983) + "_" + size;
+  const sunX = 18 + (h % 44);
+  const sunY = 20 + ((h >>> 5) % 18);
+  const sunR = 9 + ((h >>> 7) % 7);
+
+  let motif = "";
+  if (variant === 0) {
+    /* Sunset horizon over hills & water reflection */
+    motif = `
+      <circle cx="${sunX}" cy="${sunY}" r="${sunR}" fill="${sc.sun}" fill-opacity="0.92"/>
+      <circle cx="${sunX}" cy="${sunY}" r="${sunR + 7}" fill="${sc.sun}" fill-opacity="0.18"/>
+      <path d="M0 54 Q 22 ${38 + (h % 8)} 44 50 T 80 46 L 80 80 L 0 80 Z" fill="${sc.hill1}" fill-opacity="0.88"/>
+      <path d="M0 63 Q 34 ${51 + ((h >>> 4) % 7)} 80 60 L 80 80 L 0 80 Z" fill="${sc.hill2}"/>
+      <line x1="${sunX - 10}" y1="67" x2="${sunX + 10}" y2="67" stroke="${sc.sun}" stroke-opacity="0.45" stroke-width="1.3" stroke-linecap="round"/>
+      <line x1="${sunX - 6}" y1="71" x2="${sunX + 6}" y2="71" stroke="${sc.sun}" stroke-opacity="0.28" stroke-width="1.1" stroke-linecap="round"/>`;
+  } else if (variant === 1) {
+    /* Mountain ridge & glowing moon + aurora ribbon */
+    motif = `
+      <path d="M-4 ${26 + (h % 10)} C 24 10, 52 40, 84 18" fill="none" stroke="${sc.accent}" stroke-opacity="0.45" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="${sunX}" cy="${sunY}" r="${sunR - 2}" fill="${sc.sun}" fill-opacity="0.9"/>
+      <polygon points="0,80 0,56 22,${36 + (h % 9)} 45,55 62,${34 + ((h >>> 6) % 10)} 80,52 80,80" fill="${sc.hill1}"/>
+      <polygon points="0,80 14,58 36,${45 + (h % 7)} 58,62 80,48 80,80" fill="${sc.hill2}"/>`;
+  } else {
+    /* Atmospheric studio vinyl & soundwave light */
+    motif = `
+      <circle cx="40" cy="40" r="27" fill="${sc.hill2}" fill-opacity="0.78" stroke="${sc.accent}" stroke-opacity="0.35" stroke-width="1"/>
+      <circle cx="40" cy="40" r="20" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="0.9"/>
+      <circle cx="40" cy="40" r="14" fill="none" stroke="#ffffff" stroke-opacity="0.16" stroke-width="0.9"/>
+      <circle cx="40" cy="40" r="8.5" fill="url(#${uid})" stroke="${sc.sun}" stroke-opacity="0.6" stroke-width="1"/>
+      <circle cx="40" cy="40" r="2.2" fill="#09090b"/>`;
+  }
+
+  return `<svg width="${size}" height="${size}" viewBox="0 0 80 80" aria-hidden="true" style="display:block;width:100%;height:100%">
+    <defs>
+      <linearGradient id="${uid}" x1="0" y1="0" x2="0.85" y2="1">
+        <stop offset="0%" stop-color="${sc.sky1}"/>
+        <stop offset="55%" stop-color="${sc.sky2}"/>
+        <stop offset="100%" stop-color="${sc.sky3}"/>
+      </linearGradient>
+    </defs>
+    <rect width="80" height="80" fill="url(#${uid})"/>
+    ${motif}
   </svg>`;
 }
 
@@ -2410,71 +2659,243 @@ function loadSongIntoStudio(songObj) {
 }
 
 /* Right-hand UMS Song Details Inspector */
-function inspectTrack(songObj) {
+let inspectorUserOpened = false;
+
+function formatLyricsRich(raw) {
+  return escHtml(raw || "").replace(/^(\[[^\]]+\])/gm, '<span class="lyr-sec">$1</span>');
+}
+
+function buildAbcStaffSvg(abcText, chordsObj) {
+  /* Parse real melody notes & chord symbols from ABC score to draw a crisp 5-line musical staff preview */
+  const lines = (abcText || "").split(/\r?\n/).filter(l => l.trim() && !/^[A-Za-z]:/.test(l.trim()) && !l.trim().startsWith("%"));
+  const body = lines.join(" ");
+  const pitchY = { C: 58, D: 54.5, E: 51, F: 47.5, G: 44, A: 40.5, B: 37, c: 33.5, d: 30, e: 26.5, f: 23, g: 19.5, a: 16 };
+  const events = [];
+  const tokenRe = /"([^"]+)"|([=_^]?[A-Ga-g][,']*)|(\|)/g;
+  let pendingChord = "";
+  let m;
+  while ((m = tokenRe.exec(body)) !== null && events.length < 28) {
+    if (m[1]) {
+      pendingChord = m[1];
+    } else if (m[3]) {
+      if (events.length && events[events.length - 1].type !== "bar") events.push({ type: "bar" });
+    } else if (m[2]) {
+      const letter = m[2].replace(/[=_^,']/g, "");
+      let y = pitchY[letter] ?? 37;
+      if (m[2].includes(",")) y += 7;
+      if (m[2].includes("'")) y -= 7;
+      y = Math.max(14, Math.min(60, y));
+      events.push({ type: "note", y, chord: pendingChord });
+      pendingChord = "";
+    }
+  }
+  if (!events.some(e => e.type === "note")) {
+    const fallbackChords = chordsObj?.unique?.slice(0, 4) || ["Dm", "Gm", "C", "F"];
+    fallbackChords.forEach((ch, idx) => {
+      events.push({ type: "note", y: 44 - (idx % 3) * 7, chord: ch });
+      events.push({ type: "note", y: 37 - (idx % 2) * 7, chord: "" });
+      if (idx < 3) events.push({ type: "bar" });
+    });
+  }
+  const staffLines = [23, 30, 37, 44, 51].map(y => `<line x1="8" y1="${y}" x2="292" y2="${y}" stroke="#94a3b8" stroke-width="0.8"/>`).join("");
+  let x = 30;
+  const step = Math.min(13, 252 / Math.max(events.length, 1));
+  const glyphs = events.map(ev => {
+    const curX = x;
+    x += ev.type === "bar" ? step * 0.75 : step;
+    if (ev.type === "bar") {
+      return `<line x1="${curX.toFixed(1)}" y1="23" x2="${curX.toFixed(1)}" y2="51" stroke="#64748b" stroke-width="1"/>`;
+    }
+    const stemUp = ev.y >= 37;
+    const stemX = stemUp ? curX + 2.8 : curX - 2.8;
+    const stemY2 = stemUp ? ev.y - 16 : ev.y + 16;
+    const ledger = ev.y >= 58 ? `<line x1="${(curX - 5).toFixed(1)}" y1="58" x2="${(curX + 5).toFixed(1)}" y2="58" stroke="#475569" stroke-width="0.9"/>` : "";
+    const chTxt = ev.chord ? `<text x="${(curX - 3).toFixed(1)}" y="13" font-size="8.5" font-weight="700" font-family="ui-sans-serif, -apple-system, sans-serif" fill="#be185d">${escHtml(ev.chord)}</text>` : "";
+    return `${chTxt}${ledger}<ellipse cx="${curX.toFixed(1)}" cy="${ev.y.toFixed(1)}" rx="3.2" ry="2.3" transform="rotate(-18 ${curX.toFixed(1)} ${ev.y.toFixed(1)})" fill="#0f172a"/><line x1="${stemX.toFixed(1)}" y1="${ev.y.toFixed(1)}" x2="${stemX.toFixed(1)}" y2="${stemY2.toFixed(1)}" stroke="#0f172a" stroke-width="1"/>`;
+  }).join("");
+
+  return `<svg viewBox="0 0 300 66" width="100%" height="66" aria-label="Musical score preview" style="display:block">
+    ${staffLines}
+    <text x="11" y="46" font-size="27" font-family="Georgia, serif" fill="#0f172a">&#119070;</text>
+    ${glyphs}
+    <line x1="291" y1="23" x2="291" y2="51" stroke="#0f172a" stroke-width="1.8"/>
+  </svg>`;
+}
+
+function closeInspector() {
+  inspectorUserOpened = false;
+  $("inspectorPane").classList.add("hide");
+  $("inspectorBackdrop").classList.remove("open");
+  $("createShell").classList.add("no-inspector");
+}
+
+function inspectTrack(songObj, fromUser = true) {
   if (!songObj) return;
   inspectedSongName = songObj.name;
+  if (fromUser) inspectorUserOpened = true;
+
+  const isOverlayViewport = window.innerWidth <= 1260;
+  if (!fromUser && isOverlayViewport) {
+    /* Never auto-pop floating overlay on narrow/split/mobile screens */
+    $("inspectorPane").classList.add("hide");
+    $("inspectorBackdrop").classList.remove("open");
+    $("createShell").classList.add("no-inspector");
+    renderFeed();
+    return;
+  }
+
   $("inspectorPane").classList.remove("hide");
   $("createShell").classList.remove("no-inspector");
+  $("inspectorBackdrop").classList.toggle("open", isOverlayViewport);
+
   const m = songObj.meta || {};
-  const chordsInfo = songObj.chords ? [songObj.chords.key ? `Key ${songObj.chords.key}` : "", songObj.chords.tempo || ""].filter(Boolean).join(" · ") : "";
+  const isPlaying = gpCurrentSong && gpCurrentSong.name === songObj.name && !gpAudio.paused;
+  const chips = [
+    fmtTime(songObj.audio_seconds),
+    songObj.bytes ? fmtBytes(songObj.bytes) : "",
+    songObj.chords?.key ? `Key ${songObj.chords.key}` : "",
+    songObj.chords?.tempo || "",
+  ].filter(Boolean);
 
   $("inspBody").innerHTML = `
-    <div style="display:flex;gap:12px;align-items:center">
-      <div class="art-tile" style="width:64px;height:64px;flex:0 0 64px">${buildCoverSvg(songObj.name + (songObj.seed || ""), 64)}</div>
+    <div class="insp-hero">
+      <div class="insp-art ${isPlaying ? "playing" : ""}">
+        ${buildCoverSvg(songObj.name + (songObj.seed || ""), 72)}
+        ${songObj.audio ? `<button type="button" class="art-play" id="inspArtPlay" style="opacity:${isPlaying ? "1" : ""}" aria-label="Play ${escHtml(m.title || songObj.name)}">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${isPlaying ? PAUSE_SVG : PLAY_SVG}</svg>
+        </button>` : ""}
+      </div>
       <div style="min-width:0;flex:1">
-        <div style="font-size:15px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(m.title || songObj.name)}</div>
-        <div style="font-size:12px;color:var(--accent);margin-top:2px">${escHtml(m.artist || "Local Artist")}${m.album ? " · " + escHtml(m.album) : ""}</div>
-        <div style="font-size:11px;color:var(--muted);margin-top:3px">${fmtTime(songObj.audio_seconds)} · ${fmtBytes(songObj.bytes)}${chordsInfo ? " · " + escHtml(chordsInfo) : ""}</div>
+        <div class="insp-title" title="${escHtml(m.title || songObj.name)}">${escHtml(m.title || songObj.name)}</div>
+        <div class="insp-artist-row">
+          <span class="insp-artist-name">${escHtml(m.artist || "Local Studio")}</span>
+          <span class="engine-tag">YuE2</span>
+        </div>
+        <div class="insp-meta-chips">
+          ${chips.map(c => `<span class="insp-chip">${escHtml(c)}</span>`).join("")}
+        </div>
       </div>
     </div>
 
-    <div style="display:flex;gap:6px;flex-wrap:wrap">
-      ${songObj.audio ? `<button type="button" class="primary" id="inspPlay" style="padding:6px 12px;font-size:12px">Play</button>` : ""}
-      ${songObj.audio ? `<button type="button" class="mini" id="inspEdit">Open DAW</button>` : ""}
-      <button type="button" class="mini" id="inspReplay">Use Prompt</button>
-      ${songObj.audio ? `<button type="button" class="mini" id="inspWav">WAV</button>` : ""}
-      ${songObj.audio ? `<button type="button" class="mini" id="inspMp3">MP3</button>` : ""}
+    <div class="insp-toolbar">
+      ${songObj.audio ? `<button type="button" class="insp-btn play" id="inspPlay">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${isPlaying ? PAUSE_SVG : PLAY_SVG}</svg>
+        <span>${isPlaying ? "Pause" : "Play"}</span>
+      </button>` : ""}
+      <button type="button" class="insp-btn" id="inspReplay" title="Load style, lyrics &amp; seed into Create">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        <span>Replay</span>
+      </button>
+      ${songObj.audio ? `<button type="button" class="insp-btn" id="inspEdit" title="Open in multi-track Studio DAW">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h3l3-7 4 14 3-7h5"/></svg>
+        <span>DAW</span>
+      </button>` : ""}
+      <button type="button" class="insp-btn" id="inspOpenFull" title="Edit metadata tags &amp; audio mastering">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        <span>Tag &amp; Master</span>
+      </button>
+      ${songObj.audio ? `<button type="button" class="insp-btn" id="inspWav" title="Download 48 kHz WAV">WAV</button>` : ""}
+      ${songObj.audio ? `<button type="button" class="insp-btn" id="inspMp3" title="Download MP3">MP3</button>` : ""}
     </div>
 
-    <div>
-      <label for="inspNotes" style="margin-top:0">Deskripsi / Catatan</label>
-      <textarea id="inspNotes" rows="2" placeholder="Tulis catatan untuk lagu ini...">${escHtml(m.notes || "")}</textarea>
-      <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
-        <button type="button" class="mini accent" id="inspSaveNotes">Save Note</button>
-        <span id="inspNoteMsg" style="font-size:11px;color:var(--ok)"></span>
+    <div class="insp-block">
+      <div class="insp-block-head">
+        <label for="inspNotes" style="margin:0;font-size:10.5px;font-weight:700;letter-spacing:0.07em;color:var(--muted)">Catatan / Notes</label>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span id="inspNoteMsg" style="font-size:10.5px;color:var(--ok);text-transform:none;letter-spacing:0"></span>
+          <button type="button" class="mini accent" id="inspSaveNotes" style="padding:2px 8px;font-size:10.5px">Save</button>
+        </div>
       </div>
+      <textarea id="inspNotes" class="insp-note-in" rows="2" placeholder="Catatan produksi atau status rilis...">${escHtml(m.notes || "")}</textarea>
     </div>
 
-    ${songObj.style ? `<div><div class="sec-title" style="margin-top:4px"><span>Style</span></div><div class="box-pre" style="max-height:100px">${escHtml(songObj.style)}</div></div>` : ""}
-    ${songObj.lyrics ? `<div><div class="sec-title" style="margin-top:4px"><span>Lyrics</span></div><div class="box-pre" style="max-height:240px">${escHtml(songObj.lyrics)}</div></div>` : ""}
-    ${songObj.chords?.unique?.length ? `<div><div class="sec-title" style="margin-top:4px"><span>Chords</span></div><div class="box-pre" style="max-height:120px">${escHtml(songObj.chords.unique.join("  ·  "))}</div></div>` : ""}
-    ${songObj.abc ? `<div><div class="sec-title" style="margin-top:4px"><span>Score (.abc)</span><button type="button" class="mini" id="inspAbcBtn">Open .abc</button></div></div>` : ""}
+    ${songObj.style ? `
+    <div class="insp-block">
+      <div class="insp-block-head">
+        <span>Style</span>
+        <button type="button" class="mini" id="inspCopyStyle" style="padding:2px 7px;font-size:10px">Copy</button>
+      </div>
+      <div class="insp-style-body">${escHtml(songObj.style)}</div>
+    </div>` : ""}
+
+    ${songObj.lyrics ? `
+    <div class="insp-block">
+      <div class="insp-block-head">
+        <span>Lyrics</span>
+        <button type="button" class="mini" id="inspCopyLyrics" style="padding:2px 7px;font-size:10px">Copy</button>
+      </div>
+      <div class="insp-lyrics-body">${formatLyricsRich(songObj.lyrics)}</div>
+    </div>` : ""}
+
+    ${(songObj.abc || songObj.chords?.unique?.length) ? `
+    <div class="insp-block">
+      <div class="insp-block-head">
+        <span>Score &amp; Chords</span>
+        <div style="display:flex;gap:5px">
+          ${songObj.abc ? `<button type="button" class="mini" id="inspAbcBtn" style="padding:2px 7px;font-size:10px">.abc</button>` : ""}
+        </div>
+      </div>
+      ${songObj.chords?.unique?.length ? `<div style="display:flex;flex-wrap:wrap;gap:5px">${songObj.chords.unique.map(c => `<span class="insp-chip" style="color:var(--accent);border-color:var(--accent-border)">${escHtml(c)}</span>`).join("")}</div>` : ""}
+      <div class="score-sheet" id="inspScorePreview">${buildAbcStaffSvg("", songObj.chords)}</div>
+    </div>` : ""}
   `;
 
+  if (songObj.abc && $("inspScorePreview")) {
+    const targetName = songObj.name;
+    fetch(songObj.abc).then(r => r.ok ? r.text() : "").then(txt => {
+      if (txt && inspectedSongName === targetName && $("inspScorePreview")) {
+        $("inspScorePreview").innerHTML = buildAbcStaffSvg(txt, songObj.chords);
+      }
+    }).catch(() => {});
+  }
+
   $("inspOpenFull").onclick = () => openDetail(songObj);
-  if ($("inspPlay")) $("inspPlay").onclick = () => playInGlobal(songObj, true);
-  if ($("inspEdit")) $("inspEdit").onclick = () => window.openInEditor && window.openInEditor(songObj.name);
-  $("inspReplay").onclick = () => loadSongIntoStudio(songObj);
+  if ($("inspPlay")) $("inspPlay").onclick = () => { playInGlobal(songObj, true); inspectTrack(songObj, inspectorUserOpened); };
+  if ($("inspArtPlay")) $("inspArtPlay").onclick = () => { playInGlobal(songObj, true); inspectTrack(songObj, inspectorUserOpened); };
+  if ($("inspEdit")) $("inspEdit").onclick = () => { if (isOverlayViewport) closeInspector(); if (window.openInEditor) window.openInEditor(songObj.name); };
+  $("inspReplay").onclick = () => { if (isOverlayViewport) closeInspector(); loadSongIntoStudio(songObj); setMobCreatePane("compose"); };
   if ($("inspWav")) $("inspWav").onclick = async () => { const r = await api(`/api/library/${encodeURIComponent(songObj.name)}/wav`, { method: "POST" }); triggerDownload(r.wav, r.filename || `${songObj.name}.wav`); };
   if ($("inspMp3")) $("inspMp3").onclick = async () => { const r = await api(`/api/library/${encodeURIComponent(songObj.name)}/mp3`, { method: "POST" }); triggerDownload(r.mp3, r.filename || `${songObj.name}.mp3`); };
   if ($("inspAbcBtn")) $("inspAbcBtn").onclick = () => showAbc(songObj.abc);
+  if ($("inspCopyStyle")) $("inspCopyStyle").onclick = () => { navigator.clipboard?.writeText(songObj.style || ""); $("inspCopyStyle").textContent = "Copied"; setTimeout(() => { if ($("inspCopyStyle")) $("inspCopyStyle").textContent = "Copy"; }, 1100); };
+  if ($("inspCopyLyrics")) $("inspCopyLyrics").onclick = () => { navigator.clipboard?.writeText(songObj.lyrics || ""); $("inspCopyLyrics").textContent = "Copied"; setTimeout(() => { if ($("inspCopyLyrics")) $("inspCopyLyrics").textContent = "Copy"; }, 1100); };
   $("inspSaveNotes").onclick = async () => {
     const merged = { ...(songObj.meta || {}), notes: $("inspNotes").value.trim() };
     const res = await api(`/api/library/${encodeURIComponent(songObj.name)}/metadata`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(merged),
     });
     songObj.meta = res.meta || {};
-    $("inspNoteMsg").textContent = "Saved!";
-    setTimeout(() => { $("inspNoteMsg").textContent = ""; }, 1500);
+    $("inspNoteMsg").textContent = "Saved";
+    setTimeout(() => { if ($("inspNoteMsg")) $("inspNoteMsg").textContent = ""; }, 1500);
     renderFeed(); renderLibrary();
   };
   renderFeed();
 }
 
-$("inspClose").onclick = () => {
-  $("inspectorPane").classList.add("hide");
-  $("createShell").classList.add("no-inspector");
-};
+$("inspClose").onclick = closeInspector;
+$("inspectorBackdrop").onclick = closeInspector;
+window.addEventListener("resize", () => {
+  const open = !$("inspectorPane").classList.contains("hide");
+  if (!open) return;
+  if (window.innerWidth <= 1260 && !inspectorUserOpened) {
+    closeInspector();
+  } else {
+    $("inspectorBackdrop").classList.toggle("open", window.innerWidth <= 1260);
+  }
+});
+
+/* Mobile / Split-Screen Compose <-> Tracks Switcher */
+function setMobCreatePane(pane) {
+  $("createShell").dataset.mobpane = pane;
+  $("createMobSwitch").querySelectorAll(".create-mob-tab").forEach(btn => {
+    const on = btn.dataset.mpane === pane;
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-selected", on ? "true" : "false");
+  });
+}
+$("createMobSwitch").querySelectorAll(".create-mob-tab").forEach(btn => {
+  btn.onclick = () => setMobCreatePane(btn.dataset.mpane);
+});
 
 /* Render Center Track Feed (UMS Create stream) */
 $("feedFilter").querySelectorAll(".pill").forEach(p => p.onclick = () => {
@@ -2495,6 +2916,7 @@ function renderFeed() {
     const hay = [s.name, s.style, s.lyrics, s.meta?.title, s.meta?.artist, s.meta?.notes].filter(Boolean).join(" ").toLowerCase();
     return hay.includes(feedQuery);
   });
+  if ($("mobTracksTab")) $("mobTracksTab").textContent = libSongs.length ? `Tracks (${libSongs.length})` : "Tracks";
   if (!libSongs.length) {
     wrap.innerHTML = `<div class="empty">No tracks generated yet. Write a style prompt on the left and press Create.</div>`;
     return;
@@ -2506,7 +2928,7 @@ function renderFeed() {
   wrap.innerHTML = list.map(s => {
     const m = s.meta || {};
     const isPlaying = gpCurrentSong && gpCurrentSong.name === s.name && !gpAudio.paused;
-    const isSel = inspectedSongName === s.name;
+    const isSel = inspectedSongName === s.name && !$("inspectorPane").classList.contains("hide");
     return `
       <div class="track-row ${isSel ? "sel" : ""}" data-fname="${escHtml(s.name)}">
         <div class="art-tile ${isPlaying ? "playing" : ""}" data-tname="${escHtml(s.name)}">
@@ -2529,11 +2951,21 @@ function renderFeed() {
           <div class="track-desc">${escHtml(s.style || "Audio artifact")}</div>
           ${m.notes ? `<div class="song-note">${escHtml(m.notes)}</div>` : ""}
           <div class="track-actions">
-            <button type="button" class="star-btn ${s.starred ? "on" : ""}" data-fact="star" aria-label="Bookmark track" title="${s.starred ? "Unstar" : "Star"}">${s.starred ? "★" : "☆"}</button>
-            ${s.audio ? `<button type="button" class="mini" data-fact="daw">DAW</button>` : ""}
-            ${s.audio ? `<button type="button" class="mini" data-fact="wav">WAV</button>` : ""}
-            ${s.audio ? `<button type="button" class="mini" data-fact="mp3">MP3</button>` : ""}
-            <button type="button" class="mini" data-fact="detail">Edit Tag</button>
+            <button type="button" class="t-act ${s.starred ? "starred" : ""}" data-fact="star" aria-label="Bookmark track" title="${s.starred ? "Unstar" : "Star"}">
+              <svg viewBox="0 0 24 24" fill="${s.starred ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            </button>
+            ${s.audio ? `<button type="button" class="t-act" data-fact="daw" title="Open in Studio DAW">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h3l3-7 4 14 3-7h5"/></svg>
+              <span>DAW</span>
+            </button>` : ""}
+            ${s.audio ? `<button type="button" class="t-act" data-fact="wav" title="Download WAV">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+              <span>WAV</span>
+            </button>` : ""}
+            ${s.audio ? `<button type="button" class="t-act" data-fact="mp3" title="Download MP3"><span>MP3</span></button>` : ""}
+            <button type="button" class="t-act" data-fact="detail" aria-label="More options and tag editor" title="Metadata &amp; Mastering">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+            </button>
           </div>
         </div>
       </div>`;
@@ -2548,19 +2980,15 @@ function renderFeed() {
       const act = btn.dataset.fact;
       try {
         if (act === "play") playInGlobal(songObj, true);
-        if (act === "inspect") inspectTrack(songObj);
-        if (act === "replay") loadSongIntoStudio(songObj);
+        if (act === "inspect") inspectTrack(songObj, true);
+        if (act === "replay") { loadSongIntoStudio(songObj); setMobCreatePane("compose"); }
         if (act === "daw" && window.openInEditor) window.openInEditor(songObj.name);
         if (act === "detail") openDetail(songObj);
         if (act === "wav") { const r = await api(`/api/library/${encodeURIComponent(name)}/wav`, { method: "POST" }); triggerDownload(r.wav, r.filename || `${name}.wav`); }
         if (act === "mp3") { const r = await api(`/api/library/${encodeURIComponent(name)}/mp3`, { method: "POST" }); triggerDownload(r.mp3, r.filename || `${name}.mp3`); }
         if (act === "star") {
           await toggleStarSong(songObj);
-          if (feedKind === "starred" && !songObj.starred) renderFeed();
-          else {
-            btn.classList.toggle("on", songObj.starred);
-            btn.textContent = songObj.starred ? "★" : "☆";
-          }
+          renderFeed();
           renderLibrary();
         }
       } catch (err) { alert(err.message); }
@@ -2916,10 +3344,10 @@ async function loadLibrary() {
     renderLibrary();
     renderFeed();
     if (!inspectedSongName && libSongs.length) {
-      inspectTrack(libSongs[0]);
+      inspectTrack(libSongs[0], false);
     } else if (inspectedSongName) {
       const cur = libSongs.find(s => s.name === inspectedSongName);
-      if (cur) inspectTrack(cur);
+      if (cur && !$("inspectorPane").classList.contains("hide")) inspectTrack(cur, inspectorUserOpened);
     }
   } catch (e) {
     if ($("feedList")) $("feedList").innerHTML = `<div class="empty">Could not load tracks: ${escHtml(e.message)}. Check that server.py is running.</div>`;
@@ -3120,12 +3548,13 @@ $("saveCfg").onclick = async () => {
   loadHealth(); loadSettings();
 };
 
-/* Global Escape handler for all modals (R-32) */
+/* Global Escape handler for all modals & drawers (R-32) */
 window.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     if (!$("lyricsModal").classList.contains("hide")) $("lyrModalDone").click();
     else if (!$("stemsModal").classList.contains("hide")) $("stemsModal").classList.add("hide");
     else if (!$("detailModal").classList.contains("hide")) $("dmClose").click();
+    else if (window.innerWidth <= 1260 && !$("inspectorPane").classList.contains("hide")) closeInspector();
   }
 });
 
